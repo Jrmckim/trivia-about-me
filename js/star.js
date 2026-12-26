@@ -3,7 +3,7 @@
 // pick their favourite written answers and rank the players.
 
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
-import { useGame, Edge, QR, RankPicker, Notice, Who, Pic, rememberMedia, LETTERS, useNow } from './ui.js';
+import { useGame, Edge, QR, RankPicker, Notice, Who, Pic, Snap, COVER, ShareCta, rememberMedia, LETTERS, useNow } from './ui.js';
 import { needsPrep, prepValid, wantsPhoto, skipped, truthText, truthOf, normOpt, playable, extraQuestions, withExtras, MAX_EXTRA, cardsShown, liveOrder, stateKeyOf, fakesFor } from './questions.js';
 
 const prepSteps = (base) => base.filter(needsPrep);
@@ -18,7 +18,7 @@ const pickedPhoto = (q, prep) => {
   return t ? t.options[t.correct].image || '' : '';
 };
 import { uid, photoFrom } from './util.js';
-import { rememberGame } from './home.js';
+import { rememberGame, forgetGame } from './home.js';
 import { who } from './subject.js';
 
 export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
@@ -31,6 +31,7 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
   const [adding, setAdding] = useState(null); // null, 'new', or the id of one of their own questions
   const [saveError, setSaveError] = useState('');
   const [goFor, setGoFor] = useState({ key: '', at: 0 });
+  const [gone, setGone] = useState(false);
   const now = useNow(store, 500);
   const state = game?.state || { phase: 'lobby' };
   const stateKey = stateKeyOf(state);
@@ -45,10 +46,13 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
         setPrep(s.prep || {});
         // Keep the way back in on this phone, in case the tab is closed.
         rememberGame({ code, key: starKey, name: who.name, at: Date.now() });
+        // For a gift, note once that it was opened.
+        if (who.from) store.seen?.(code, starKey).catch(() => {});
       })
       .catch(() => setDenied(true));
   }, []);
 
+  if (gone) return html`<${Notice} title="Your game is deleted">Your answers, the photos and everyone's guesses are gone. <a href=${homeUrl}>Go to the front page</a><//>`;
   if (denied) return html`<${Notice} title="This link isn't right">Open the link from when you made your game. <a href=${homeUrl}>Go to the front page</a><//>`;
   if (!loaded || !secret) return html`<${Notice} title="Opening your game">One moment.<//>`;
 
@@ -91,6 +95,18 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
     rememberMedia(id, dataUrl);
     return id;
   };
+  // Erase the whole game, for good.
+  const erase = async () => {
+    if (!confirm(`Delete ${who.name} Trivia? Your answers, the photos and everyone's guesses are erased, and this cannot be undone.`)) return;
+    try {
+      if (!(await store.remove(code, starKey))) throw new Error('refused');
+      forgetGame(code);
+      setGone(true);
+    } catch {
+      setSaveError("That didn't delete. Check your connection and try again.");
+    }
+  };
+  const keeps = html`<${Keeps} onErase=${erase} error=${saveError} />`;
   const removeOwn = async (id) => {
     const { [id]: gone, ...rest } = prep;
     if (await save({ ...rest, _extra: (prep._extra || []).filter((x) => x.id !== id) })) setAdding(null);
@@ -98,21 +114,29 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
 
   let body;
   if (state.phase !== 'lobby') {
-    body = html`<${Judge} store=${store} code=${code} starKey=${starKey} state=${state} questions=${withExtras(secret.base, prep)} prep=${prep} game=${game} players=${players} control=${control} />`;
+    body = html`<${Judge} store=${store} code=${code} starKey=${starKey} state=${state} questions=${withExtras(secret.base, prep)} prep=${prep} game=${game} players=${players} control=${control} keeps=${keeps} homeUrl=${homeUrl} />`;
   } else if (prep._done && !editing && qs.every((q) => settled(q, prep))) {
-    body = html`<${Done} joinUrl=${joinUrl} tvUrl=${tvUrl(secret.hostKey)} tvCode=${code + '-' + secret.hostKey} homeUrl=${homeUrl} players=${players} control=${control} onEdit=${() => (setEditing(true), setStep(qs.length + 1))} />`;
+    body = html`<${Done} joinUrl=${joinUrl} tvUrl=${tvUrl(secret.hostKey)} tvCode=${code + '-' + secret.hostKey} homeUrl=${homeUrl} players=${players} control=${control} onEdit=${() => (setEditing(true), setStep(qs.length + 1))} keeps=${keeps} />`;
   } else if (adding) {
     const q = own.find((x) => x.id === adding);
     body = html`<${OwnQuestion} key=${adding} q=${q} answer=${q && prep[q.id]} error=${saveError} onCancel=${() => setAdding(null)} onSave=${saveOwn} onRemove=${removeOwn} />`;
   } else if (step < 0 && !prep._done) {
     body = html`
       <section class="star-card star-welcome">
-        <h1 class="wordmark">${who.name} Trivia</h1>
-        <p>This is a game show, and the subject is you.</p>
+        <div class="gift-hero">
+          ${who.cover && html`<${Snap} src=${COVER} alt=${`Photo of ${who.name}`} />`}
+          <div>
+            <h1 class="wordmark">${who.name} Trivia</h1>
+            ${who.from && html`<p class="gift-from">A gift from ${who.from}</p>`}
+          </div>
+        </div>
+        ${secret.note && html`<blockquote class="gift-note"><p>${secret.note}</p><footer>${who.from}</footer></blockquote>`}
+        <p>${who.from ? `${who.from} made you a game show, and the subject is you.` : 'This is a game show, and the subject is you.'}</p>
         <p>Your friends and family will compete to prove who knows you best. Before they can, the game needs the right answers, and only you have them.</p>
         <p>There are ${qs.length} quick questions, and ${['none', 'one', 'two', 'three', 'four', 'five'][qs.filter(wantsPhoto).length] || 'some'} of them ask for a photo. Skip any that do not suit you. Nobody sees what you say until the game.</p>
         <button class="btn" onClick=${() => setStep(firstOpen(qs, prep))}>Start my answers</button>
         <p class="star-hint">You can stop and come back. This phone remembers your game, and the front page will offer to carry on with it.</p>
+        ${keeps}
       </section>
     `;
   } else if (step >= 0 && step < qs.length) {
@@ -469,7 +493,21 @@ const GoButton = ({ label, control, disabled }) => html`
   ${control.stuck && html`<p class="star-hint">Nothing happening? Check that the game is open on the TV.</p>`}
 `;
 
-function Done({ joinUrl, tvUrl, tvCode, homeUrl, players, control, onEdit }) {
+// What is stored, said plainly, with the way to erase it.
+function Keeps({ onErase, error }) {
+  return html`
+    <details class="keeps">
+      <summary>What this game keeps, and how to delete it</summary>
+      <p>Your first name, your answers and the photos you add${who.from ? `, plus the photo and note from ${who.from}` : ''}. When people join, their first names and selfies too.</p>
+      <p>Only people with a link to this game can see it. Nobody sees your answers before the game. There is no account, and nothing is used for adverts.</p>
+      <p>It is all deleted 45 days after the game was last used. To delete it now:</p>
+      ${error && html`<p class="error">${error}</p>`}
+      <button type="button" class="btn btn-second btn-danger" onClick=${onErase}>Delete this game</button>
+    </details>
+  `;
+}
+
+function Done({ joinUrl, tvUrl, tvCode, homeUrl, players, control, onEdit, keeps }) {
   const [copied, setCopied] = useState('');
   const share = async (what, data) => {
     try {
@@ -498,7 +536,7 @@ function Done({ joinUrl, tvUrl, tvCode, homeUrl, players, control, onEdit }) {
 
       <div class="tv-how">
         <h2 class="star-sub">Put the game on the TV</h2>
-        <p>On a laptop plugged into the TV, open <b>${homeUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</b>, choose “Type the TV code”, and type this:</p>
+        <p>On a laptop plugged into the TV, open <b>${homeUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '')}</b>, choose “Type the TV code”, and type this:</p>
         <p class="tv-code">${tvCode}</p>
         <button class="btn btn-second" onClick=${() => share('tv', { title: `${who.name} Trivia on the TV`, text: 'Open this on the laptop plugged into the TV.', url: tvUrl })}>
           ${copied === 'tv' ? 'Link copied' : 'Or send the TV link to that laptop'}
@@ -508,11 +546,12 @@ function Done({ joinUrl, tvUrl, tvCode, homeUrl, players, control, onEdit }) {
 
       ${players.length > 0 && invite}
       <button class="btn-quiet" onClick=${onEdit}>Change my answers</button>
+      ${keeps}
     </section>
   `;
 }
 
-function Judge({ store, code, starKey, state, questions, prep, game, players, control }) {
+function Judge({ store, code, starKey, state, questions, prep, game, players, control, keeps, homeUrl }) {
   // the star's choice belongs to one question. Keeping the question with it means a choice from the
   // last question can never leak into the next one.
   const [picked, setPicked] = useState({ key: '', value: null });
@@ -610,7 +649,7 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
     `;
   }
   if (state.phase === 'final') {
-    return html`<section class="star-card"><h1 class="wordmark">That's the game</h1><p>The scores are going up on the TV.</p><p>${game.meta?.closing || 'Thank you for playing.'}</p></section>`;
+    return html`<section class="star-card"><h1 class="wordmark">That's the game</h1><p>The scores are going up on the TV.</p><p>${game.meta?.closing || 'Thank you for playing.'}</p><${ShareCta} url=${homeUrl} onShared=${() => store.shared?.().catch(() => {})} />${keeps}</section>`;
   }
   // The answer is up on the TV. Nothing moves until the star says so.
   const last = state.qi >= state.total - 1;

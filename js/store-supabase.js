@@ -89,7 +89,17 @@ export function createSupabaseStore(cfg) {
     },
 
     // A new game about `name`: { code, hostKey, starKey }.
-    create: (name) => rpc('mt_create', { p_name: name }),
+    create: (name) => rpc('mt_start', { p_name: name }),
+    // The same, made as a gift: `from` is the giver's name; `note` and `photo` are optional.
+    gift: ({ name, from, note, photo }) => rpc('mt_gift', { p_name: name, p_from: from, p_note: note || null, p_photo: photo || null }),
+    // Someone opened the front page. Adds one to a daily total and sends nothing about them.
+    visit: () => rpc('mt_visit', {}),
+    // Someone tapped the share button when a game ended. Adds one to a daily total.
+    shared: () => rpc('mt_shared', {}),
+    // The person a gift is for has opened it.
+    seen: (code, key) => rpc('mt_seen', { p_code: code, p_key: key }),
+    // The star erases the game and everything in it.
+    remove: (code, key) => then(code, rpc('mt_delete', { p_code: code, p_key: key })),
     load: (code, key) => rpc('mt_load', { p_code: code, p_key: key }),
     savePrep: (code, key, prep) => then(code, rpc('mt_save_prep', { p_code: code, p_key: key, p_prep: prep })),
     putMedia: (code, key, id, data) => rpc('mt_media_put', { p_code: code, p_key: key, p_id: id, p_data: data }),

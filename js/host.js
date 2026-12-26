@@ -2,7 +2,7 @@
 // Nobody needs to touch it. the star moves the game on from their phone, and this screen follows.
 
 import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
-import { useGame, useNow, QR, Edge, Chip, Avatar, Who, Confetti, Notice, Pic, SHAPES, LETTERS } from './ui.js';
+import { useGame, useNow, QR, Edge, Chip, Avatar, Who, Confetti, Notice, Pic, Snap, COVER, SHAPES, LETTERS } from './ui.js';
 import { playable, publicQuestion, scoreQuestion, shortList, needsPrep, prepValid, skipped, fmtFor, TYPE_LABEL, cardsShown, secretShown, liveOrder, stateKeyOf, finalShown } from './questions.js';
 import { rankPlayers, plural, clamp, ordinal } from './util.js';
 import { who } from './subject.js';
@@ -11,7 +11,7 @@ const INTRO_MS = 4000; // time to read the question before answering opens
 const SPOT_MS = 2800; // a question with four photos first shows each one on its own, large, for this long
 const fourPhotos = (q) => q.type === 'mc' && q.options.length > 2 && q.options.some((o) => o.image);
 
-export function Host({ store, code, hostKey, joinUrl }) {
+export function Host({ store, code, hostKey, joinUrl, homeUrl }) {
   const { game, players, loaded } = useGame(store, code);
   const now = useNow(store, 200);
   const [secret, setSecret] = useState(null);
@@ -237,7 +237,7 @@ export function Host({ store, code, hostKey, joinUrl }) {
       ${state.phase === 'question' && html`<${Question} ...${view} answered=${answeredNow} />`}
       ${state.phase === 'judging' && html`<${Judging} ...${view} />`}
       ${state.phase === 'reveal' && html`<${Reveal} ...${view} />`}
-      ${state.phase === 'final' && html`<${Final} ...${view} />`}
+      ${state.phase === 'final' && html`<${Final} ...${view} homeUrl=${homeUrl} />`}
       <${Edge} flip />
       <div class="tv-controls">
         <button class="btn-ghost" onClick=${() => setMenu(!menu)} aria-expanded=${menu}>Options</button>
@@ -262,9 +262,12 @@ function Lobby({ game, players, joinUrl, needs, prepDone, starReady, onKick }) {
   const shown = joinUrl.replace(/^https?:\/\//, '');
   return html`
     <main class="lobby">
-      <header class="lobby-head">
-        <h1 class="wordmark">${game.title}</h1>
-        ${game.meta?.tagline && html`<p class="tagline">${game.meta.tagline}</p>`}
+      <header class=${'lobby-head' + (who.cover ? ' has-snap' : '')}>
+        ${who.cover && html`<${Snap} src=${COVER} alt=${`Photo of ${who.name}`} />`}
+        <div>
+          <h1 class="wordmark">${game.title}</h1>
+          ${game.meta?.tagline && html`<p class="tagline">${game.meta.tagline}</p>`}
+        </div>
       </header>
       <section class="lobby-join">
         <${QR} text=${joinUrl} label="Scan to join the game" />
@@ -583,7 +586,7 @@ function Board({ players, scores, shown }) {
 }
 
 // The only time the scores are shown. They go up from last place to first.
-function Final({ state, players, game, now }) {
+function Final({ state, players, game, now, homeUrl }) {
   const rows = rankPlayers(players, state.scores);
   const winners = rows.filter((r) => r.place === 1);
   const shown = finalShown(state, rows.length, now);
@@ -603,6 +606,17 @@ function Final({ state, players, game, now }) {
       </header>
       <${Board} players=${players} scores=${state.scores} shown=${shown} />
       ${done && game.meta?.closing && html`<p class="final-closing">${game.meta.closing}</p>`}
+      ${done &&
+      html`
+        <aside class="final-share">
+          <${QR} text=${homeUrl} label="Scan to make a game of your own" />
+          <div>
+            <h2>Share this with someone for free!</h2>
+            <p>Make a game about someone you love at</p>
+            <p class="share-url">${homeUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '')}</p>
+          </div>
+        </aside>
+      `}
     </main>
   `;
 }

@@ -114,3 +114,12 @@ export async function photoFrom(file, max = 1000) {
 // Letters and digits that are hard to mix up when read off one screen and typed into another.
 const PLAIN = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const randomCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => PLAIN[b % PLAIN.length]).join('');
+
+// A name in plain letters, for the game's link: "José Ángel" makes joseangel.
+export const slugOf = (name) =>
+  String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 12);

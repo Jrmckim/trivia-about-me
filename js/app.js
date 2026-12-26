@@ -4,6 +4,8 @@
 //   ?g=<code>&host=<key>     the TV
 //   ?g=<code>&me=<key>       the phone of the person the game is about ("the star")
 //   &seat=2                  a second player in the same browser (for rehearsing alone with several tabs)
+// The links the game hands out are shorter, with the code as the address: /jen-k7x2mq?me=<key>.
+// No file has that name, so the host serves 404.html, which sends the visitor here with ?g=.
 
 import { html, render, useState, useEffect } from '../vendor/preact-htm.js';
 import { config } from './config.js';
@@ -29,18 +31,24 @@ const forced = params.get('backend');
 const local = forced === 'local' || config.backend !== 'supabase';
 
 // Every link the game hands out is built here, so demo mode carries through all of them.
-const base = location.origin + location.pathname;
-const linkTo = (parts) => {
-  const q = new URLSearchParams(parts);
+const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+const short = config.shortLinks !== false && location.protocol !== 'file:';
+const linkTo = (c, parts = {}) => {
+  const q = new URLSearchParams(short || !c ? parts : { g: c, ...parts });
   if (forced) q.set('backend', forced);
-  return base + (q.toString() ? '?' + q : '');
+  return base + (short && c ? c : '') + (q.toString() ? '?' + q : '');
 };
 const links = {
-  home: linkTo({}),
-  join: (c) => linkTo({ g: c }),
-  tv: (c, key) => linkTo({ g: c, host: key }),
-  star: (c, key) => linkTo({ g: c, me: key }),
+  home: linkTo(''),
+  join: (c) => linkTo(c),
+  tv: (c, key) => linkTo(c, { host: key }),
+  star: (c, key) => linkTo(c, { me: key }),
 };
+// Show the short form in the address bar too, so a copied address reads as the person's own.
+if (short && code && params.has('g')) {
+  params.delete('g');
+  history.replaceState(null, '', base + code + (params.toString() ? '?' + params : '') + location.hash);
+}
 
 document.documentElement.dataset.role = role;
 
@@ -84,6 +92,8 @@ function App() {
         const game = await s.getGame(code);
         if (!game) return setFailed('missing');
         who.name = game.name || 'them';
+        who.from = game.from || '';
+        who.cover = !!game.cover;
         const label = { host: 'TV', star: 'Your game' }[role] || (seat ? `Player ${seat}` : '');
         document.title = (label ? label + ' | ' : '') + `${who.name} Trivia`;
         setMediaSource(s, code);
@@ -96,12 +106,23 @@ function App() {
   }, []);
 
   if (failed === 'missing') return html`<${Notice} title="No game found">Check the link. If someone sent it to you, ask them to send it again. <a href=${links.home}>Make a game of your own</a><//>`;
+  if (failed && role === 'home') return html`<section class="star-card home-card home-maker"><p class="error">Can't reach the game maker. Check your internet connection, then reload this page.</p></section>`;
   if (failed) return html`<${Notice} title="Can't reach the game">Check your internet connection, then reload this page.<//>`;
-  if (!store) return html`<${Notice} title=${SITE}>Loading.<//>`;
+  // The front page is already on screen as plain HTML; its form appears when the store is ready.
+  if (!store)
+    return role === 'home'
+      ? html`<section class="star-card home-card home-maker is-waiting"><p class="star-hint">Getting the gift maker ready.</p></section>`
+      : html`<${Notice} title=${SITE}>Loading.<//>`;
   if (role === 'home') return html`<${Home} store=${store} links=${links} demo=${local} />`;
-  if (role === 'host') return html`<${Host} store=${store} code=${code} hostKey=${hostKey} joinUrl=${links.join(code)} />`;
+  if (role === 'host') return html`<${Host} store=${store} code=${code} hostKey=${hostKey} joinUrl=${links.join(code)} homeUrl=${links.home} />`;
   if (role === 'star') return html`<${Star} store=${store} code=${code} starKey=${starKey} joinUrl=${links.join(code)} tvUrl=${(key) => links.tv(code, key)} homeUrl=${links.home} />`;
-  return html`<${Player} store=${store} code=${code} seat=${seat} />`;
+  return html`<${Player} store=${store} code=${code} seat=${seat} homeUrl=${links.home} />`;
 }
 
-render(html`<${App} />`, document.getElementById('app'));
+// The front page's words are plain HTML in index.html, and its working parts go inside them.
+// A game takes the whole screen, so the front page's words come out.
+const landing = document.getElementById('landing');
+const mount = role === 'home' ? document.getElementById('app') : document.getElementById('game');
+if (role === 'home') mount.textContent = '';
+else landing?.remove();
+render(html`<${App} />`, mount);

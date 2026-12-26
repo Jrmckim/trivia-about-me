@@ -175,3 +175,36 @@ export const Notice = ({ title, children }) => html`
     </div>
   </main>
 `;
+
+// A taped-in snapshot: the photo of the person the game is about. `src` is an address, a photo's
+// id, or nothing, which leaves an empty frame.
+export const Snap = ({ src, alt = '', class: cls = '', children }) => html`
+  <figure class=${'snap ' + cls + (src ? '' : ' is-empty')}>${src ? html`<${Pic} src=${src} alt=${alt} />` : children}</figure>
+`;
+// The id every game keeps its cover photo under.
+export const COVER = 'm_cover';
+
+// Shown on every phone when a game is over: pass the front page on, so someone else gets a game.
+export function ShareCta({ url, onShared }) {
+  const [copied, setCopied] = useState(false);
+  const data = { title: 'Trivia About Me', text: 'We just played a trivia game that was all about one of us. You can make one for someone you love. It is free.', url };
+  const share = async () => {
+    onShared?.();
+    try {
+      if (navigator.share) return await navigator.share(data);
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      /* the share sheet was closed */
+    }
+  };
+  return html`
+    <aside class="share-cta">
+      <h2>Share this with someone for free!</h2>
+      <p>Make a game about your mom, your dad or anyone you love. It takes a minute.</p>
+      <button type="button" class="btn" onClick=${share}>${copied ? 'Link copied' : 'Share the link'}</button>
+      <p class="share-url">${url.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '')}</p>
+    </aside>
+  `;
+}

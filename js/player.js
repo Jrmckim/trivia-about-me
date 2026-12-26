@@ -1,14 +1,14 @@
 // A player's phone: join once, then answer whatever the TV is showing.
 
 import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
-import { useGame, useNow, Edge, RankPicker, Notice, Avatar, Pic, SHAPES, LETTERS, rememberPhoto, rememberMedia } from './ui.js';
+import { useGame, useNow, Edge, RankPicker, Notice, Avatar, Pic, Snap, COVER, ShareCta, SHAPES, LETTERS, rememberPhoto, rememberMedia } from './ui.js';
 import { rankPlayers, readLS, writeLS, uid, ordinal, selfieFrom, randomCode } from './util.js';
 import { DrawPad } from './draw.js';
 import { fmtFor, finalShown } from './questions.js';
 import { AVATARS } from './avatars.js';
 import { who } from './subject.js';
 
-export function Player({ store, code, seat }) {
+export function Player({ store, code, seat, homeUrl }) {
   const slot = code + (seat ? ':' + seat : '');
   const { game, players, loaded } = useGame(store, code);
   const now = useNow(store, 250);
@@ -136,6 +136,7 @@ export function Player({ store, code, seat }) {
               <p class="result-rank">${row ? row.score.toLocaleString() : 0} points</p>
               ${game.meta?.closing && html`<p class="result-closing">${game.meta.closing}</p>`}
             </section>
+            <${ShareCta} url=${homeUrl} onShared=${() => store.shared?.().catch(() => {})} />
           `;
   }
 
@@ -215,7 +216,10 @@ function Join({ game, players, onJoin }) {
     <div class="phone">
       <${Edge} />
       <form class="join" onSubmit=${go}>
-        <h1 class="wordmark">${game.title}</h1>
+        <div class="gift-hero">
+          ${who.cover && html`<${Snap} src=${COVER} alt=${`Photo of ${who.name}`} />`}
+          <h1 class="wordmark">${game.title}</h1>
+        </div>
         <label class="field">
           <span>Your name</span>
           <input value=${name} onInput=${(e) => setName(e.target.value)} maxlength="24" autocomplete="given-name" autocapitalize="words" placeholder="What everyone calls you" />

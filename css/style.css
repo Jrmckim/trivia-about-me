@@ -2906,3 +2906,458 @@ html[data-role='host'] body {
   transform: rotate(-1.5deg);
   transform-origin: left center;
 }
+
+/* ---------- A taped-in snapshot of the person the game is about ---------- */
+.snap {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0.35em 0.35em 0.5em;
+  border: 0.07em solid var(--ink);
+  background: var(--card);
+  box-shadow: 0.2em 0.2em 0 rgb(43 38 34 / 0.2);
+  transform: rotate(2.5deg);
+}
+
+.snap::before {
+  content: '';
+  position: absolute;
+  top: -0.7em;
+  left: 50%;
+  width: 46%;
+  height: 1.3em;
+  background: var(--tape);
+  opacity: 0.85;
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.snap img,
+.snap .pic-wait {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* no photo yet: an empty frame that says what goes in it */
+.snap.is-empty > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0.3em;
+  border: 2px dashed var(--hairline);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* the photo beside the title: on the star's phone, a player's join screen, and the gift maker */
+.gift-hero,
+.gift-preview {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.gift-hero .snap,
+.gift-preview .snap {
+  width: 5.8rem;
+  font-size: 1rem;
+}
+
+.gift-hero .wordmark,
+.star-card .gift-hero h1.wordmark {
+  margin: 0;
+  font-size: clamp(2.6rem, 13vw, 4.2rem);
+  overflow-wrap: anywhere;
+}
+
+.gift-from {
+  margin-top: 0.5rem;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+/* the giver's note, in their own pen */
+.gift-note {
+  padding: 0.7em 0.9em;
+  border-left: 5px solid var(--pen);
+  background: var(--card);
+}
+
+.gift-note p {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--pen);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.gift-note footer {
+  margin-top: 0.4em;
+  font-weight: 700;
+}
+
+.gift-note footer::before {
+  content: '— ';
+}
+
+/* the TV while people join */
+.lobby-head.has-snap {
+  display: flex;
+  align-items: center;
+  gap: 3.2em;
+}
+
+.lobby-head .snap {
+  width: 10.5em;
+}
+
+/* what is kept, and the way to erase it */
+.keeps {
+  margin-top: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 2px dashed var(--hairline);
+  color: var(--ink-soft);
+}
+
+.keeps summary {
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.keeps > :not(summary) {
+  margin-top: 0.8rem;
+}
+
+.btn-danger {
+  border-color: var(--pencil);
+  color: var(--pencil);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- The front page: what this is, then the gift maker, then the details ---------- */
+.in-game #landing {
+  display: none;
+}
+
+#app {
+  display: grid;
+  gap: 2.6rem;
+}
+
+.home .star-main {
+  max-width: 38rem;
+}
+
+.land-hero {
+  display: grid;
+  gap: 1rem;
+}
+
+.land-brand {
+  font-size: 1.9rem;
+}
+
+.land-hero h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.9rem, 13vw, 4.6rem);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.land-lede {
+  font-size: 1.15rem;
+}
+
+.land-facts {
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+.land-tv,
+.land-foot a,
+.land-part a {
+  color: var(--pen);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+/* the gift maker is the one taped-in card on the page */
+.home-maker {
+  position: relative;
+  padding: 1.6rem 1.2rem 1.4rem;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  box-shadow: 5px 5px 0 rgb(43 38 34 / 0.16);
+}
+
+.home-maker::before {
+  content: '';
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 7rem;
+  height: 1.5rem;
+  background: var(--tape);
+  opacity: 0.9;
+  transform: translateX(-50%) rotate(-2deg);
+}
+
+.home-maker.is-waiting {
+  min-height: 24rem;
+}
+
+.home-maker .field input,
+.home-maker .field textarea {
+  background: var(--paper);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+/* gift or about me */
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.seg button {
+  padding: 0.7em 0.4em;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.seg button + button {
+  border-left: 2px solid var(--ink);
+}
+
+.seg button.is-on {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.seg button:focus-visible {
+  outline-offset: -5px;
+}
+
+.gift-preview {
+  padding: 1.1rem 0.4rem 0.6rem;
+}
+
+.gift-title {
+  font-size: clamp(2.1rem, 10vw, 3.2rem);
+  overflow-wrap: anywhere;
+}
+
+.gift-title.is-blank {
+  color: var(--ink-soft);
+}
+
+.gift-link {
+  padding: 0.7em 0.8em;
+  border: 2px dashed var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.gift-ready .btn-quiet {
+  justify-self: start;
+  padding-left: 0;
+}
+
+.home-steps {
+  list-style: decimal;
+}
+
+.land-part {
+  display: grid;
+  gap: 1rem;
+}
+
+.land-part .home-sub {
+  font-size: 2.1rem;
+}
+
+.land-steps {
+  display: grid;
+  gap: 1.3rem;
+  counter-reset: step;
+}
+
+.land-steps li {
+  position: relative;
+  padding-left: 3.1rem;
+  counter-increment: step;
+}
+
+.land-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.2rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 2px solid var(--pencil);
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--pencil);
+  transform: rotate(-6deg);
+}
+
+.land-steps h3,
+.land-faq dt {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* sample questions, on sticky notes */
+.land-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem 1.1rem;
+  padding: 0.3rem 0.2rem;
+}
+
+.land-notes li {
+  padding: 0.9rem 0.9rem 1.1rem;
+  background: var(--note-blue);
+  box-shadow: 3px 3px 0 rgb(43 38 34 / 0.14);
+  font-family: var(--display);
+  font-size: 1.45rem;
+  line-height: 1.1;
+  transform: rotate(-1.2deg);
+}
+
+.land-notes li:nth-child(4n + 2) { background: var(--note-pink); transform: rotate(1.4deg); }
+.land-notes li:nth-child(4n + 3) { background: var(--note-green); transform: rotate(0.6deg); }
+.land-notes li:nth-child(4n + 4) { background: var(--note-lilac); transform: rotate(-0.8deg); }
+
+.land-list {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.3em;
+  list-style: square;
+}
+
+.land-list li::marker {
+  color: var(--pencil);
+}
+
+.land-faq {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.land-faq dd {
+  margin: 0 0 1rem;
+}
+
+.land-foot {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1.4rem;
+  border-top: 2px dashed var(--hairline);
+  color: var(--ink-soft);
+}
+
+/* ---------- When the game is over: pass it on ---------- */
+.share-cta {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.6rem;
+  padding: 1.2rem 1.1rem 1.3rem;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  box-shadow: 4px 4px 0 rgb(43 38 34 / 0.16);
+  text-align: left;
+}
+
+.share-cta h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  line-height: 1.05;
+}
+
+.share-url {
+  font-weight: 700;
+  color: var(--pen);
+  overflow-wrap: anywhere;
+}
+
+.phone .share-cta {
+  margin: 1.6rem 1.2rem 0;
+}
+
+/* on the TV, in the corner beside the scores */
+.final-share {
+  position: absolute;
+  right: 0.4em;
+  bottom: 0.4em;
+  display: grid;
+  justify-items: start;
+  gap: 1em;
+  width: 17.5em;
+  padding: 1.6em 1.3em 1.2em;
+  border: 0.14em solid var(--ink);
+  background: var(--card);
+  box-shadow: 0.3em 0.3em 0 rgb(43 38 34 / 0.16);
+  transform: rotate(1.5deg);
+}
+
+.final-share .qr {
+  width: 8em;
+}
+
+.final-share h2 {
+  margin: 0 0 0.25em;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2.3em;
+  line-height: 1;
+}
+
+.final-share p {
+  font-size: 1.1em;
+}
+
+.final-share .share-url {
+  font-size: 1.3em;
+}
+
+.final .board {
+  max-width: 30em;
+}

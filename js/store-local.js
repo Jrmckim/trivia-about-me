@@ -2,7 +2,7 @@
 // a BroadcastChannel. Same interface as store-supabase.js. Nothing leaves this device, so a demo
 // game can only be played across tabs of one browser.
 
-import { randomCode } from './util.js';
+import { randomCode, slugOf } from './util.js';
 
 const K = (code, part) => `mt:${code}:${part}`;
 const read = (key, fallback) => {
@@ -30,21 +30,47 @@ export function createLocalStore() {
   const isHost = (code, key) => !!key && secret(code)?.hostKey === key;
   const isStarOrHost = (code, key) => isHost(code, key) || (!!key && secret(code)?.starKey === key);
 
+  // The person's name goes into the code, so their link reads as theirs: jen-k7x2mq.
+  const make = (name, game = {}, extra = {}) => {
+    const slug = slugOf(name);
+    const fresh = () => (slug ? slug + '-' : '') + randomCode(6);
+    let code = fresh();
+    while (read(K(code, 'game'))) code = fresh();
+    const keys = { hostKey: randomCode(8), starKey: randomCode(20) };
+    write(K(code, 'game'), { code, name: name.trim().slice(0, 24), state: { phase: 'lobby' }, updated: Date.now(), from: null, cover: false, ...game });
+    write(K(code, 'secret'), { ...keys, prep: {}, ...extra });
+    write(K(code, 'players'), []);
+    write(K(code, 'answers'), []);
+    changed();
+    return { code, ...keys };
+  };
+
   return {
     now: () => Date.now(),
     async init() {},
 
     // A new game about `name`. The answer holds the two keys: one for the TV, one for the star's phone.
     async create(name) {
-      let code = randomCode(6);
-      while (read(K(code, 'game'))) code = randomCode(6);
-      const keys = { hostKey: randomCode(8), starKey: randomCode(20) };
-      write(K(code, 'game'), { code, name: name.trim().slice(0, 24), state: { phase: 'lobby' }, updated: Date.now() });
-      write(K(code, 'secret'), { ...keys, prep: {} });
-      write(K(code, 'players'), []);
-      write(K(code, 'answers'), []);
+      return make(name);
+    },
+    // The same, made as a gift: `from` is the giver's name; `note` and `photo` are optional.
+    async gift({ name, from, note, photo }) {
+      if (photo && !String(photo).startsWith('data:image/')) return null;
+      const g = make(name, { from: (from || '').trim().slice(0, 24) || 'Someone', cover: !!photo }, { note: (note || '').trim().slice(0, 280) || null });
+      if (photo) write(K(g.code, 'media:m_cover'), photo);
+      return g;
+    },
+    async visit() {},
+    async shared() {},
+    async seen(code, key) {
+      return secret(code)?.starKey === key;
+    },
+    // The star erases the game and everything in it.
+    async remove(code, key) {
+      if (!key || secret(code)?.starKey !== key) return false;
+      Object.keys(localStorage).filter((k) => k.startsWith(`mt:${code}:`)).forEach((k) => localStorage.removeItem(k));
       changed();
-      return { code, ...keys };
+      return true;
     },
     async getGame(code) {
       return read(K(code, 'game'), null);
@@ -60,7 +86,7 @@ export function createLocalStore() {
       if (!s || !key) return null;
       if (s.hostKey === key) return { role: 'host', prep: s.prep };
       // The star also gets the TV's key, so their phone can say how to put the game on the TV.
-      return s.starKey === key ? { role: 'star', prep: s.prep, hostKey: s.hostKey } : null;
+      return s.starKey === key ? { role: 'star', prep: s.prep, hostKey: s.hostKey, note: s.note || null } : null;
     },
     async savePrep(code, key, prep) {
       if (!isStarOrHost(code, key)) return false;

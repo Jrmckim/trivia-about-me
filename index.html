@@ -3,17 +3,180 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#F3EAD8" />
-    <title>Trivia About Me</title>
+    <title>Trivia About Me: give someone a trivia game about them</title>
+    <meta name="description" content="A free gift for mom, dad or anyone you love: a custom trivia game all about them. They answer ten questions in secret, then the whole family plays together on their phones." />
+    <link rel="canonical" href="https://triviaaboutme.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://triviaaboutme.com/" />
+    <meta property="og:site_name" content="Trivia About Me" />
+    <meta property="og:title" content="Give someone a trivia game about themselves" />
+    <meta property="og:description" content="A free custom trivia game about someone you love. They answer ten questions in secret, then everyone plays together to prove who knows them best." />
+    <script>
+      // A link to a game is private to the people it was sent to: keep it out of search, and
+      // keep the front page's words off its screens.
+      if (new URLSearchParams(location.search).has('g')) {
+        document.documentElement.className = 'in-game';
+        var m = document.createElement('meta');
+        m.name = 'robots';
+        m.content = 'noindex, nofollow';
+        document.head.appendChild(m);
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css?v=1" />
+    <link rel="stylesheet" href="css/style.css?v=2" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Trivia About Me",
+            "url": "https://triviaaboutme.com/",
+            "description": "A free custom trivia game about one person, made as a gift. The person answers ten questions about themselves in secret, then friends and family play together on their phones, with the questions on a TV, to prove who knows them best.",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any device with a web browser",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Trivia About Me?",
+                "acceptedAnswer": { "@type": "Answer", "text": "A free party game where every question is about one person. You make it as a gift: they answer ten questions about themselves in secret, then friends and family play together on their phones to prove who knows them best." }
+              },
+              {
+                "@type": "Question",
+                "name": "Is it free?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is nothing to buy, no account to make and nothing to install." }
+              },
+              {
+                "@type": "Question",
+                "name": "What do we need to play?",
+                "acceptedAnswer": { "@type": "Answer", "text": "A phone for each player and one bigger screen, such as a laptop plugged into a TV, all on the internet. It is made for everyone being in the same room." }
+              },
+              {
+                "@type": "Question",
+                "name": "How long does it take?",
+                "acceptedAnswer": { "@type": "Answer", "text": "About a minute to make the gift, about 10 minutes for the person to answer their questions, and about 25 minutes to play." }
+              },
+              {
+                "@type": "Question",
+                "name": "How many people can play?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Up to 40. It is at its best with three or more players, plus the person the game is about." }
+              },
+              {
+                "@type": "Question",
+                "name": "What does the site keep, and for how long?",
+                "acceptedAnswer": { "@type": "Answer", "text": "A first name, the photos and answers people add, and the first names and selfies of the players. Only people with the link can see a game. A game is deleted 45 days after it was last used, and the person it is about can delete it at any time." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="app"></div>
-    <noscript>Trivia About Me needs JavaScript turned on.</noscript>
+    <div id="game"></div>
+
+    <div id="landing" class="star home">
+      <div class="edge" aria-hidden="true"></div>
+      <main class="star-main">
+        <header class="land-hero">
+          <p class="wordmark land-brand">Trivia About Me</p>
+          <h1>Give someone a trivia game about themselves</h1>
+          <p class="land-lede">You add their name and a photo. They get a link to their own game show. They answer ten questions in secret, and then everyone plays to prove who knows them best.</p>
+          <p class="land-facts">Free. Nothing to install. No account.</p>
+          <p><a class="land-tv" href="#tv">Putting a game on the TV? Type the TV code</a></p>
+        </header>
+
+        <div id="app">
+          <section class="star-card home-card home-maker is-waiting">
+            <p class="star-hint">Getting the gift maker ready.</p>
+            <noscript><p class="error">Making a game needs JavaScript turned on.</p></noscript>
+          </section>
+        </div>
+
+        <section class="land-part" aria-labelledby="how">
+          <h2 class="home-sub" id="how">How it works</h2>
+          <ol class="land-steps">
+            <li>
+              <h3>You make the gift</h3>
+              <p>Their first name, a photo of them, your name and a short note. It takes about a minute, and you get a link that is theirs alone.</p>
+            </li>
+            <li>
+              <h3>They set it up in secret</h3>
+              <p>The link opens on their own page, such as “Mom Trivia”, with their photo and your note. They answer ten questions about themselves: favourite movie, most used emoji, karaoke song. About 10 minutes.</p>
+            </li>
+            <li>
+              <h3>Everyone plays together</h3>
+              <p>The questions go up on a TV and everyone answers on their own phone. The person the game is about runs it, picks their favourite answers and ranks the players. About 25 minutes.</p>
+            </li>
+          </ol>
+        </section>
+
+        <section class="land-part" aria-labelledby="inside">
+          <h2 class="home-sub" id="inside">What is in the game</h2>
+          <p>Fourteen rounds. Some have a right answer. The rest are there to make the room laugh.</p>
+          <ul class="land-notes">
+            <li>What is Mom's favourite movie of all time?</li>
+            <li>What year was this photo of Mom taken?</li>
+            <li>Which emoji does Mom use the most?</li>
+            <li>The zombie apocalypse has started. Mom is picking a partner to survive it with.</li>
+            <li>Draw your best Mom.</li>
+            <li>Breaking news: Mom has been arrested. What for?</li>
+            <li>What song does Mom pick at karaoke?</li>
+          </ul>
+          <p>Whoever the game is about can skip any question, and can add questions of their own.</p>
+        </section>
+
+        <section class="land-part" aria-labelledby="when">
+          <h2 class="home-sub" id="when">A gift for someone who says they want nothing</h2>
+          <p>It costs nothing and it is about them, so it suits a birthday, Mother's Day, Father's Day, Christmas, a retirement or an anniversary. What you are really giving is the evening: everyone in one room, off their own feeds, arguing about what Dad's most used emoji is.</p>
+          <p>It works just as well with no occasion at all, on a night when the family is together and someone asks what to do.</p>
+        </section>
+
+        <section class="land-part" aria-labelledby="keeps">
+          <h2 class="home-sub" id="keeps">What the site keeps</h2>
+          <ul class="land-list">
+            <li>A first name, the photos and answers people add, and the first names and selfies of the players. That is all.</li>
+            <li>No account, no email address, no phone number, no adverts.</li>
+            <li>Only people who were sent a game's link can see it. Games do not show up in search.</li>
+            <li>A game is deleted 45 days after it was last used. The person it is about can delete it sooner with one button.</li>
+            <li>The site counts how many games are made and played. Those are plain totals, with no names or answers in them.</li>
+          </ul>
+        </section>
+
+        <section class="land-part" aria-labelledby="asked">
+          <h2 class="home-sub" id="asked">Questions people ask</h2>
+          <dl class="land-faq">
+            <dt>Is it free?</dt>
+            <dd>Yes. There is nothing to buy, no account to make and nothing to install.</dd>
+            <dt>What do we need to play?</dt>
+            <dd>A phone for each player and one bigger screen, such as a laptop plugged into a TV, all on the internet. It is made for everyone being in the same room.</dd>
+            <dt>How many people can play?</dt>
+            <dd>Up to 40. It is at its best with three or more players, plus the person the game is about.</dd>
+            <dt>How long does it take?</dt>
+            <dd>About a minute to make the gift, about 10 minutes for them to answer their questions, and about 25 minutes to play.</dd>
+            <dt>Can I make one about myself?</dt>
+            <dd>Yes. Choose “A game about me” at the top of this page.</dd>
+            <dt>Does the person it is about play too?</dt>
+            <dd>They host. They already know the answers, so they start each round from their phone and pick their favourite answers.</dd>
+            <dt>What if a question does not suit them?</dt>
+            <dd>They can skip it. They can also write questions of their own that only they know the answer to.</dd>
+          </dl>
+        </section>
+
+        <footer class="land-foot">
+          <p>Trivia About Me began as a Christmas present for one mom. It went well enough that it became this.</p>
+          <p><a href="#app">Make a game</a></p>
+        </footer>
+      </main>
+    </div>
+
     <script src="vendor/qrcode.js"></script>
     <script src="vendor/supabase.js"></script>
     <script type="module" src="js/app.js"></script>
