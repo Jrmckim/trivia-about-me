@@ -649,7 +649,7 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
     `;
   }
   if (state.phase === 'final') {
-    return html`<section class="star-card"><h1 class="wordmark">That's the game</h1><p>The scores are going up on the TV.</p><p>${game.meta?.closing || 'Thank you for playing.'}</p><${ShareCta} url=${homeUrl} onShared=${() => store.shared?.().catch(() => {})} />${keeps}</section>`;
+    return html`<section class="star-card"><h1 class="wordmark">That's the game</h1><p>The scores are going up on the TV.</p><p>${game.meta?.closing || 'Thank you for playing.'}</p><${ShareCta} url=${homeUrl} result=${{ name: who.name, star: true, players: players.length }} onShared=${() => store.shared?.().catch(() => {})} />${keeps}</section>`;
   }
   // The answer is up on the TV. Nothing moves until the star says so.
   const last = state.qi >= state.total - 1;

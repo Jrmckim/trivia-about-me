@@ -12,6 +12,11 @@ On the front page, someone types the star's first name, adds a photo of them, th
 a short note. They get a link to send. When the star opens it, the page is theirs: "Mom Trivia",
 their photo, "A gift from Sam" and the note. From there it is the same game.
 
+Once the gift is made, "Print a card" opens a one-page card to hand over or tuck into an envelope:
+"You've been given a game show about YOU", who it is for, who it is from, the note, and the gift
+link as a square to scan with the link typed out under it. It fits Letter and A4 and needs no
+colour. The card is `js/card.js`; the same button sits beside each gift under "Gifts you made here".
+
 ## How a game goes
 
 1. The star opens their gift link. Or they open the site, choose "A game about me" and type their first name.
@@ -20,6 +25,13 @@ their photo, "A gift from Sam" and the note. From there it is the same game.
 3. Their phone then shows a code and a link for everyone to join, and a TV code.
 4. On a laptop plugged into the TV, open the site, choose "Type the TV code" and type it in.
 5. Everyone scans the code on the TV. The star starts the game from their phone.
+
+When the game ends, each phone shows a picture of that player's result to post: their place, their
+score and the game's title, such as "I came 2nd in Mom Trivia. Who knows YOUR mom best?", with the
+site's address on it. The picture is drawn on the phone by `js/result.js` and holds no selfie, no
+answers and no name but the one in the title. Where a phone can share pictures (iPhone, Android),
+"Share my result" sends it through the share sheet; anywhere else the button shares the words and
+the link, and the picture can be saved. The person the game is about gets a picture too, with no place on it.
 
 ## The links
 
@@ -37,6 +49,13 @@ in `js/config.js`.
 
 Add `&backend=local` to any link for demo mode, where a game lives only in that browser. Open
 several tabs to rehearse: add `&seat=2`, `&seat=3` to play as more than one player.
+
+## The picture a posted link shows
+
+A link to the site posted on Facebook, Pinterest or in a message shows `content/share.png` (1200 by
+630). The tags that say so are at the top of `index.html` and `404.html`. A game's own link shows
+the same picture, never a photo or a name from the game. To change the picture, edit
+`content/share.html` and take the screenshot described at the top of that file.
 
 ## Changing the questions
 

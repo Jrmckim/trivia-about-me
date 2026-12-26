@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>The picture a link to Trivia About Me shows when it is posted</title>
+    <!--
+      content/share.png is a screenshot of this page at 1200 by 630, the size Facebook asks for.
+      To make it again after a change, with the site running on your own computer:
+
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+          --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=4000 \
+          --screenshot=content/share.png http://localhost:4174/content/share.html
+
+      Facebook keeps its own copy of a picture. After changing it, give the file a new name
+      (share-2.png) and change the two addresses in index.html and 404.html to match.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html {
+        background: #2b2622;
+      }
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+        color: #2b2622;
+        background:
+          radial-gradient(rgb(43 38 34 / 0.16) 1.4px, transparent 2px) 0 0 / 30px 30px,
+          #f3ead8;
+      }
+      .edge {
+        height: 24px;
+        background: repeating-linear-gradient(135deg, #f1d47a 0 14px, #e6c25c 14px 28px);
+        border-bottom: 2px dashed rgb(43 38 34 / 0.4);
+      }
+      .words {
+        position: absolute;
+        left: 72px;
+        top: 70px;
+        width: 700px;
+      }
+      .brand,
+      h1,
+      .title {
+        font-family: 'Caveat Brush', cursive;
+        font-weight: 400;
+      }
+      .brand,
+      .title {
+        width: fit-content;
+        padding: 0 0.12em;
+        line-height: 0.95;
+        background: linear-gradient(transparent 60%, #f1d47a 60% 90%, transparent 90%);
+        transform: rotate(-1.5deg);
+        transform-origin: left center;
+      }
+      .brand {
+        font-size: 50px;
+      }
+      h1 {
+        margin-top: 26px;
+        font-size: 104px;
+        line-height: 0.92;
+      }
+      .facts {
+        margin-top: 38px;
+        font-size: 31px;
+        font-weight: 700;
+        color: #b23a26;
+      }
+      /* the page someone gets: their own title, and questions on sticky notes */
+      .page {
+        position: absolute;
+        right: 70px;
+        top: 104px;
+        width: 372px;
+        height: 456px;
+        padding: 50px 28px 0;
+        border: 3px solid #2b2622;
+        background: #fffdf7;
+        box-shadow: 10px 10px 0 rgb(43 38 34 / 0.2);
+        transform: rotate(3deg);
+      }
+      .page::before {
+        content: '';
+        position: absolute;
+        top: -22px;
+        left: 50%;
+        width: 150px;
+        height: 40px;
+        background: rgb(241 212 122 / 0.9);
+        transform: translateX(-50%) rotate(-4deg);
+      }
+      .title {
+        font-size: 62px;
+        white-space: nowrap;
+      }
+      .note {
+        width: fit-content;
+        max-width: 304px;
+        margin-top: 22px;
+        padding: 13px 16px 15px;
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1.2;
+        box-shadow: 4px 4px 0 rgb(43 38 34 / 0.16);
+      }
+      .note-1 {
+        background: #f4b8a6;
+        transform: rotate(-2.5deg);
+      }
+      .note-2 {
+        margin-left: 22px;
+        background: #b9d0ee;
+        transform: rotate(2deg);
+      }
+      .note-3 {
+        background: #c5dfb4;
+        transform: rotate(-1.5deg);
+      }
+      .free {
+        position: absolute;
+        right: 24px;
+        top: 50px;
+        display: grid;
+        place-items: center;
+        width: 146px;
+        height: 146px;
+        border: 6px solid #b23a26;
+        border-radius: 50%;
+        outline: 2px solid #b23a26;
+        outline-offset: -14px;
+        background: #fffdf7;
+        color: #b23a26;
+        font-family: 'Caveat Brush', cursive;
+        font-size: 64px;
+        line-height: 1;
+        transform: rotate(12deg);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="edge"></div>
+    <div class="words">
+      <p class="brand">Trivia About Me</p>
+      <h1>Give someone a trivia game about themselves</h1>
+      <p class="facts">Nothing to buy. Nothing to install.</p>
+    </div>
+    <div class="page">
+      <p class="title">Mom Trivia</p>
+      <p class="note note-1">Which emoji does Mom use the most?</p>
+      <p class="note note-2">What song does Mom pick at karaoke?</p>
+      <p class="note note-3">Draw your best Mom.</p>
+    </div>
+    <p class="free">Free</p>
+  </body>
+</html>

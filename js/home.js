@@ -5,6 +5,7 @@
 import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
 import { Snap } from './ui.js';
 import { readLS, writeLS, photoFrom } from './util.js';
+import { openCard } from './card.js';
 
 // Games made on this device, newest first, so the way back in is never lost with a closed tab.
 const MINE = 'mt:mine';
@@ -15,7 +16,8 @@ export const forgetGame = (code) => {
   writeLS(GIFTS, myGifts().filter((x) => x.code !== code));
 };
 
-// Gifts made on this device: just enough to find the link again if it was not sent straight away.
+// Gifts made on this device: just enough to find the link again, or print its card, if it was not
+// sent straight away.
 const GIFTS = 'mt:gifts';
 const myGifts = () => (readLS(GIFTS, []) || []).filter((g) => g && g.code && g.key && g.name);
 const rememberGift = (g) => writeLS(GIFTS, [g, ...myGifts().filter((x) => x.code !== g.code)].slice(0, 12));
@@ -96,8 +98,8 @@ function GiftForm({ store, links, demo, onMade }) {
     try {
       const g = await store.gift({ name: n, from: f, note: note.trim(), photo });
       if (!g?.code) throw new Error('refused');
-      rememberGift({ code: g.code, key: g.starKey, name: n, from: f, at: Date.now() });
-      onMade({ code: g.code, name: n, from: f, photo, url: links.star(g.code, g.starKey) });
+      rememberGift({ code: g.code, key: g.starKey, name: n, from: f, note: note.trim(), at: Date.now() });
+      onMade({ code: g.code, name: n, from: f, note: note.trim(), photo, url: links.star(g.code, g.starKey) });
     } catch {
       setError("That didn't work. Check your connection and try again.");
       setBusy(false);
@@ -146,6 +148,8 @@ function GiftReady({ gift, onAgain }) {
       <p class="gift-link">${shown(gift.url)}</p>
       <button type="button" class="btn" onClick=${() => share('link', { title: `${gift.name} Trivia`, text, url: gift.url })}>${copied === 'link' ? 'Link copied' : `Send it to ${gift.name}`}</button>
       <button type="button" class="btn btn-second" onClick=${() => copy('copy', gift.url)}>${copied === 'copy' ? 'Link copied' : 'Copy the link'}</button>
+      <button type="button" class="btn btn-second" onClick=${() => openCard(gift)}>Print a card</button>
+      <p class="star-hint">The card is one page with the link on it as a square to scan. Tuck it into an envelope, or hand it over.</p>
       <ol class="home-steps">
         <li>${gift.name} opens it, sees your note, and answers ten questions in secret. About 10 minutes.</li>
         <li>${gift.name} invites everyone with a link, or a code to scan.</li>
@@ -204,6 +208,18 @@ export function Home({ store, links, demo }) {
   useEffect(() => {
     if (tvOpen) tvBox.current?.focus();
   }, [tvOpen]);
+  // The form is taller than the finished gift that replaces it, so without this a phone is left
+  // looking at the bottom of the card, with the heading and the link above the screen. Bring the
+  // top of the card into view when the gift appears, and again when "Make another one" brings
+  // the form back.
+  const maker = useRef(null);
+  const ready = !!made;
+  const settled = useRef(false);
+  useEffect(() => {
+    if (!settled.current) return void (settled.current = true);
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    maker.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  }, [ready]);
   // Count the visit, once a day for each browser. Nothing about the visitor is sent.
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -229,7 +245,7 @@ export function Home({ store, links, demo }) {
   };
 
   return html`
-    <section class="star-card home-card home-maker">
+    <section ref=${maker} class="star-card home-card home-maker">
       ${made
         ? html`<${GiftReady} gift=${made} onAgain=${() => setMade(null)} />`
         : html`
@@ -261,6 +277,7 @@ export function Home({ store, links, demo }) {
               (g) => html`
                 <li key=${g.code}>
                   <button type="button" class="btn btn-second" onClick=${() => copy(g.code, links.star(g.code, g.key))}>${copied === g.code ? 'Link copied' : `Copy the link to ${g.name} Trivia`}</button>
+                  <button type="button" class="btn-quiet" onClick=${() => openCard({ name: g.name, from: g.from, note: g.note, url: links.star(g.code, g.key) })}>Print a card for ${g.name}</button>
                 </li>
               `
             )}

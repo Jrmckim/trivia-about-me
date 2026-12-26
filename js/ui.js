@@ -2,6 +2,7 @@
 
 import { html, useState, useEffect, useMemo, useRef } from '../vendor/preact-htm.js';
 import { avatarSvg } from './avatars.js';
+import { resultWords, drawResult, siteName } from './result.js';
 
 // Selfies are too big to send with every update, so each screen fetches them once and keeps them
 // here. A player whose face is a selfie has a short code beginning "ph" where a drawn face has its id.
@@ -185,14 +186,53 @@ export const Snap = ({ src, alt = '', class: cls = '', children }) => html`
 export const COVER = 'm_cover';
 
 // Shown on every phone when a game is over: pass the front page on, so someone else gets a game.
-export function ShareCta({ url, onShared }) {
+// With a `result` (see js/result.js) there is a picture of it to post. Where the phone can share
+// a picture, the button sends that; anywhere else it shares words and the link, as it does with
+// no result, and the picture can be saved instead.
+export function ShareCta({ url, onShared, result }) {
   const [copied, setCopied] = useState(false);
-  const data = { title: 'Trivia About Me', text: 'We just played a trivia game that was all about one of us. You can make one for someone you love. It is free.', url };
+  const [pic, setPic] = useState(null);
+  const words = result ? resultWords(result) : null;
+  // Draw the picture as soon as the result is known, so it is ready the moment the button is tapped.
+  useEffect(() => {
+    if (!result) return;
+    let dead = false;
+    let src = '';
+    drawResult(result, url)
+      .then((blob) => {
+        if (dead || !blob) return;
+        const file = new File([blob], 'trivia-result.png', { type: 'image/png' });
+        let sends = false;
+        try {
+          sends = !!navigator.share && !!navigator.canShare?.({ files: [file] });
+        } catch {
+          /* this browser cannot say, so it cannot send one */
+        }
+        src = URL.createObjectURL(blob);
+        setPic({ file, src, sends });
+      })
+      .catch(() => {});
+    return () => {
+      dead = true;
+      if (src) URL.revokeObjectURL(src);
+      setPic(null);
+    };
+  }, [url, result?.name, result?.place, result?.score, result?.players, result?.star]);
+
+  const text = words ? `${words.lead} ${words.ask}` : 'We just played a trivia game that was all about one of us. You can make one for someone you love. It is free.';
   const share = async () => {
     onShared?.();
+    if (pic?.sends) {
+      try {
+        // The address goes in the words: a link sent beside a picture can take the picture's place.
+        return await navigator.share({ files: [pic.file], title: words.title, text: `${text} ${url}` });
+      } catch (e) {
+        if (e?.name === 'AbortError') return; // the share sheet was closed
+      }
+    }
     try {
-      if (navigator.share) return await navigator.share(data);
-      await navigator.clipboard.writeText(url);
+      if (navigator.share) return await navigator.share({ title: words?.title || 'Trivia About Me', text, url });
+      await navigator.clipboard.writeText(words ? `${text} ${url}` : url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -202,9 +242,11 @@ export function ShareCta({ url, onShared }) {
   return html`
     <aside class="share-cta">
       <h2>Share this with someone for free!</h2>
+      ${pic && html`<img class="share-pic" src=${pic.src} width="1080" height="1350" alt=${`A picture to post. ${words.title}. ${text} ${siteName(url)}`} />`}
       <p>Make a game about your mom, your dad or anyone you love. It takes a minute.</p>
-      <button type="button" class="btn" onClick=${share}>${copied ? 'Link copied' : 'Share the link'}</button>
-      <p class="share-url">${url.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '')}</p>
+      <button type="button" class="btn" onClick=${share}>${copied ? (words ? 'Copied. Paste it anywhere' : 'Link copied') : words ? 'Share my result' : 'Share the link'}</button>
+      ${pic && !pic.sends && html`<a class="btn btn-second share-save" href=${pic.src} download=${pic.file.name}>Save the picture</a>`}
+      <p class="share-url">${siteName(url)}</p>
     </aside>
   `;
 }

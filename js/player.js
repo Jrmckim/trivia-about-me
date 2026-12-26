@@ -136,7 +136,7 @@ export function Player({ store, code, seat, homeUrl }) {
               <p class="result-rank">${row ? row.score.toLocaleString() : 0} points</p>
               ${game.meta?.closing && html`<p class="result-closing">${game.meta.closing}</p>`}
             </section>
-            <${ShareCta} url=${homeUrl} onShared=${() => store.shared?.().catch(() => {})} />
+            <${ShareCta} url=${homeUrl} result=${row && { name: who.name, place: row.place, score: row.score, players: rows.length }} onShared=${() => store.shared?.().catch(() => {})} />
           `;
   }
 
