@@ -64,7 +64,7 @@ export function Home({ store, links, demo }) {
           <ol class="home-steps">
             <li>You answer a few questions about yourself, in secret. About 10 minutes.</li>
             <li>Everyone joins on their phones and the questions go up on a TV.</li>
-            <li>You run the game from your phone. About 20 minutes.</li>
+            <li>You run the game from your phone. About 25 minutes.</li>
           </ol>
           <form class="home-make" onSubmit=${make}>
             <label class="field">

@@ -93,6 +93,7 @@ export function createSupabaseStore(cfg) {
     load: (code, key) => rpc('mt_load', { p_code: code, p_key: key }),
     savePrep: (code, key, prep) => then(code, rpc('mt_save_prep', { p_code: code, p_key: key, p_prep: prep })),
     putMedia: (code, key, id, data) => rpc('mt_media_put', { p_code: code, p_key: key, p_id: id, p_data: data }),
+    putDrawing: (code, pid, id, data) => rpc('mt_draw_put', { p_code: code, p_pid: pid, p_id: id, p_data: data }),
     media: (code, id) => rpc('mt_media_get', { p_code: code, p_id: id }),
     setState: (code, key, state) => then(code, rpc('mt_set_state', { p_code: code, p_key: key, p_state: state })),
     join: (code, player) => then(code, rpc('mt_join', { p_code: code, p_id: player.id, p_name: player.name, p_emoji: player.emoji, p_photo: player.photo || null })),

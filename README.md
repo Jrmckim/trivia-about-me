@@ -1,7 +1,7 @@
 # Trivia About Me
 
 A game show about one person, played by the people who know them. The person the game is about
-("the star") answers a few questions in secret and uploads two photos. Then everyone joins on
+("the star") answers a few questions in secret and uploads three photos. Then everyone joins on
 their phones, the questions go up on a TV, and the star runs the game from their own phone.
 
 It is a plain website: no build step, no server of its own. Games are stored in a Supabase database.
@@ -30,9 +30,11 @@ several tabs to rehearse: add `&seat=2`, `&seat=3` to play as more than one play
 ## Changing the questions
 
 Every game is made from `content/questions.js`. `{name}` in any wording becomes the star's name.
-The shapes a question can take are described at the top of `js/questions.js`. A short question
-with `secret: true` is the surprise round: the TV shows a decoy, and the players are quietly asked
-something else.
+The shapes a question can take are described at the top of `js/questions.js`. Three questions
+(the emoji, the Google search and the karaoke song) ask the star for only the real answer and draw
+the three fakes from the lists at the top of `content/questions.js`; add to a list to vary them. A short question
+with `secret: true` makes a surprise round: the TV shows a decoy, and the players are quietly asked
+something else. The list does not use one at the moment.
 
 ## Setting up the database
 

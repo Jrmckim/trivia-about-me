@@ -3,6 +3,9 @@
 // Question shapes (kept in the secret part of the game, never sent to phones early):
 //   { id, type: 'mc',     prompt, prep: 'write' }                  the star types the truth + 3 fakes
 //   { id, type: 'mc',     prompt, prep: 'pick', options: [...] }   the star picks the true option
+//   { id, type: 'mc',     prompt, prep: 'one', pool: [...] }       the star types only the truth; three fakes are drawn from
+//                                                                  `pool`, a list of common answers. `style` evens out how the
+//                                                                  truth and the fakes are written: 'lower', 'title' or 'emoji'
 //   { id, type: 'mc',     prompt, prep: 'lie' }                    the star types two truths and a lie, players spot the lie
 //   { id, type: 'mc',     prompt, options: [...], answer: 2 }      fixed answer (e.g. real vs AI photo)
 //   { id, type: 'rank',   prompt, items: [...], top, bottom }      the star puts the items in order
@@ -13,16 +16,19 @@
 //   { id, type: 'number', prompt, prep: 'photo' }                  the star uploads a photo and gives the number that goes with it
 //   { id, type: 'short',  prompt, prep: 'photo', named: true }      the star uploads a photo and names who is in it; `{who}` in the
 //                                                                  prompt becomes that name
+//   { id, type: 'short',  prompt, draw: true }                    everyone draws on their phone instead of writing; the star
+//                                                                  picks a favourite drawing the same way
 //   { id, type: 'short',  prompt, secret: true, secretPrompt }     a surprise for the star: `prompt` is a decoy for the TV and
 //                                                                  their phone, the players answer `secretPrompt`, nobody scores
 // An option is a string or { text, image }. Optional on any question: time (seconds),
-// prepPrompt (how the question is worded to the star), prepHint.
+// prepPrompt (how the question is worded to the star), prepHint, note (a line shown under the question),
+// after (a line the TV shows once the answer is up).
 
 import { clamp, shuffleSeeded, fmtNum } from './util.js';
 import { who } from './subject.js';
 
 export const DEFAULT_TIME = { mc: 20, rank: 45, number: 30, short: 60 };
-const SELF_RANK_TIME = 25;
+const SELF_RANK_TIME = 40;
 export const TYPE_LABEL = {
   mc: 'Multiple choice',
   rank: 'Put them in order',
@@ -70,6 +76,25 @@ const FINAL_FIRST = 2500;
 const FINAL_STEP = 1600;
 export const finalShown = (state, n, now) => (state.at ? clamp(Math.floor((now - state.at - FINAL_FIRST) / FINAL_STEP) + 1, 0, n) : n);
 
+// Questions where the star gives only the real answer. The truth and the pool are written the same
+// way, so the real one does not stand out by its capital letters.
+const TIDY = {
+  lower: (s) => s.toLowerCase(),
+  title: (s) => s.toLowerCase().replace(/(^|[\s(-])([a-z])/g, (m, gap, c) => gap + c.toUpperCase()),
+};
+export const tidyAnswer = (q, s) => (TIDY[q.style] || ((x) => x))(String(s || '').trim().replace(/\s+/g, ' '));
+// Ignores the invisible parts of an emoji (its variation mark and skin tone), so a thumbs-up is a thumbs-up.
+const plain = (s) => s.toLowerCase().replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, '').trim();
+const letters = (s) => plain(s).replace(/[^a-z0-9]/g, '');
+// Three fakes from the pool, never one that says the same thing as the truth. The same truth always
+// gets the same three, so every screen agrees without anything extra being stored.
+export function fakesFor(q, truth) {
+  const t = tidyAnswer(q, truth);
+  const same = (o) => plain(o) === plain(t) || (letters(t).length >= 4 && letters(o).length >= 4 && (letters(o).includes(letters(t)) || letters(t).includes(letters(o))));
+  const pool = [...new Set((q.pool || []).map((o) => tidyAnswer(q, o)))].filter((o) => !same(o));
+  return shuffleSeeded(pool, q.id + ':' + plain(t)).slice(0, 3);
+}
+
 // A question that asks the star for a photo of their own. The photo is stored on its own and the
 // answer keeps only its short id (see Pic in ui.js).
 export const wantsPhoto = (q) => q.prep === 'photo';
@@ -79,7 +104,7 @@ export const skipped = (p) => !!p && p.skip === true;
 
 export function needsPrep(q) {
   if (wantsPhoto(q)) return true;
-  if (q.type === 'mc') return q.prep === 'write' || q.prep === 'pick' || q.prep === 'lie';
+  if (q.type === 'mc') return q.prep === 'write' || q.prep === 'pick' || q.prep === 'lie' || q.prep === 'one';
   if (q.type === 'rank') return !ranksPlayers(q);
   if (q.type === 'number') return q.answer === undefined;
   return false;
@@ -97,6 +122,7 @@ export function prepValid(q, p) {
     const all = [p.truth, ...(p.decoys || [])].map((s) => (s || '').trim().toLowerCase());
     return all.length === 4 && all.every(Boolean) && new Set(all).size === 4;
   }
+  if (q.type === 'mc' && q.prep === 'one') return typeof p.truth === 'string' && !!p.truth.trim() && fakesFor(q, p.truth).length === 3;
   if (q.type === 'mc' && q.prep === 'lie') {
     const all = [p.lie, ...(Array.isArray(p.truths) ? p.truths : [])].map((s) => (typeof s === 'string' ? s : '').trim().toLowerCase());
     return all.length === 3 && all.every(Boolean) && new Set(all).size === 3;
@@ -116,6 +142,7 @@ export function truthOf(q, prep) {
   if (q.type === 'mc') {
     if (q.prep === 'write') return { options: [p.truth, ...p.decoys].map((s) => ({ text: s.trim() })), correct: 0 };
     if (q.prep === 'lie') return { options: [p.lie, ...p.truths].map((s) => ({ text: s.trim() })), correct: 0 };
+    if (q.prep === 'one') return { options: [tidyAnswer(q, p.truth), ...fakesFor(q, p.truth)].map((text) => ({ text })), correct: 0 };
     return { options: q.options.map(normOpt), correct: q.prep === 'pick' ? p.correct : q.answer };
   }
   if (q.type === 'rank') return ranksPlayers(q) ? { self: true } : { order: p.order };
@@ -142,8 +169,12 @@ export function publicQuestion(q, prep, seed, players = []) {
   const pub = { id: q.id, type: q.type, prompt: q.prompt, time: q.time || (ranksPlayers(q) ? SELF_RANK_TIME : DEFAULT_TIME[q.type]) };
   if (q.byStar) pub.byStar = true;
   if (q.prep === 'lie') pub.label = 'Spot the lie';
-  if (ranksPlayers(q)) pub.label = `Where does ${who.name} put you?`;
-  if (q.type === 'short') pub.label = `${who.name} picks the best answer`;
+  if (ranksPlayers(q)) pub.label = 'Guess your own spot';
+  if (q.type === 'short') pub.label = `${who.name} picks the best ${q.draw ? 'drawing' : 'answer'}`;
+  if (q.draw) pub.draw = true;
+  if (q.note) pub.note = q.note;
+  if (q.after) pub.after = q.after;
+  if (q.style === 'emoji') pub.big = true;
   if (q.image) pub.image = q.image;
   if (wantsPhoto(q)) {
     pub.image = prep[q.id].photo;
@@ -161,9 +192,8 @@ export function publicQuestion(q, prep, seed, players = []) {
     pub.items = items;
     if (t.self) {
       pub.self = true;
-      // How the question is worded on the star's own phone, where they does the ranking.
+      // How the question is worded on the star's own phone, where they do the ranking.
       pub.starPrompt = q.prepPrompt || q.prompt;
-      if (q.prepHint) pub.starHint = q.prepHint;
     }
     pub.top = q.top || 'Most';
     pub.bottom = q.bottom || 'Least';

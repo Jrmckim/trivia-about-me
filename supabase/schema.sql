@@ -153,6 +153,21 @@ begin
   return true;
 end $$;
 
+-- A player's drawing for a drawing round. It is kept with the photos, under an id their phone makes
+-- up, and only while a drawing round is open. Drawings are cleared when the game is reset.
+create or replace function public.mt_draw_put(p_code text, p_pid text, p_id text, p_data text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_id !~ '^m_draw_[a-z0-9]{8,32}$' or p_data not like 'data:image/%' or length(p_data) > 300000 then return false; end if;
+  if not exists (select 1 from public.mt_players where game = p_code and id = p_pid) then return false; end if;
+  if not exists (select 1 from public.mt_games where code = p_code
+                 and state->>'phase' = 'question' and state->'q'->>'draw' = 'true') then return false; end if;
+  if (select count(*) from public.mt_media where game = p_code and id like 'm\_draw\_%') >= 80 then return false; end if;
+  insert into public.mt_media (game, id, data) values (p_code, p_id, p_data)
+  on conflict (game, id) do update set data = excluded.data;
+  return true;
+end $$;
+
 -- Anyone in the game can fetch a photo once they know its id, which a question only gives away when it starts.
 create or replace function public.mt_media_get(p_code text, p_id text) returns text
 language sql stable security definer set search_path = '' as $$
@@ -234,6 +249,7 @@ begin
   delete from public.mt_players where game = p_code;
   update public.mt_games set state = '{"phase":"lobby"}'::jsonb, updated = public.mt_now() where code = p_code;
   update public.mt_secrets set removed = '[]'::jsonb where code = p_code;
+  delete from public.mt_media where game = p_code and id like 'm\_draw\_%';
   if p_wipe_prep then
     update public.mt_secrets set prep = '{}'::jsonb where code = p_code;
     delete from public.mt_media where game = p_code;
@@ -247,7 +263,7 @@ revoke all on function public.mt_role(text, text), public.mt_rand(int) from publ
 revoke all on function
   public.mt_now(), public.mt_create(text), public.mt_watch(text), public.mt_photos(text),
   public.mt_load(text, text), public.mt_save_prep(text, text, jsonb),
-  public.mt_media_put(text, text, text, text), public.mt_media_get(text, text),
+  public.mt_media_put(text, text, text, text), public.mt_draw_put(text, text, text, text), public.mt_media_get(text, text),
   public.mt_set_state(text, text, jsonb), public.mt_join(text, text, text, text, text),
   public.mt_answer(text, text, text, jsonb), public.mt_answers(text, text),
   public.mt_star_pick(text, text, text, jsonb), public.mt_kick(text, text, text),
@@ -256,7 +272,7 @@ from public, authenticated;
 grant execute on function
   public.mt_now(), public.mt_create(text), public.mt_watch(text), public.mt_photos(text),
   public.mt_load(text, text), public.mt_save_prep(text, text, jsonb),
-  public.mt_media_put(text, text, text, text), public.mt_media_get(text, text),
+  public.mt_media_put(text, text, text, text), public.mt_draw_put(text, text, text, text), public.mt_media_get(text, text),
   public.mt_set_state(text, text, jsonb), public.mt_join(text, text, text, text, text),
   public.mt_answer(text, text, text, jsonb), public.mt_answers(text, text),
   public.mt_star_pick(text, text, text, jsonb), public.mt_kick(text, text, text),

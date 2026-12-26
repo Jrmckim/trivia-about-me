@@ -301,14 +301,15 @@ const QHead = ({ state }) => html`
   <header class="q-head">
     <p class="q-meta">Question ${state.qi + 1} of ${state.total}<span class="q-type">${state.q.byStar ? `${who.name} wrote this one` : state.q.label || TYPE_LABEL[state.q.type]}</span></p>
     <h1 class="q-prompt">${state.q.prompt}</h1>
+    ${state.q.note && html`<p class="q-note">${state.q.note}</p>`}
   </header>
 `;
 
-function OptionTiles({ options, correct, picks, byId }) {
+function OptionTiles({ options, correct, picks, byId, big }) {
   const revealed = correct !== undefined;
   const photos = options.some((o) => o.image);
   return html`
-    <div class=${'opts' + (photos ? ' opts-photos' : '') + (photos && options.length > 2 ? ' opts-four' : '') + (options.length === 2 ? ' opts-two' : '') + (!photos && options.length === 3 ? ' opts-three' : '')}>
+    <div class=${'opts' + (big ? ' opts-big' : '') + (photos ? ' opts-photos' : '') + (photos && options.length > 2 ? ' opts-four' : '') + (options.length === 2 ? ' opts-two' : '') + (!photos && options.length === 3 ? ' opts-three' : '')}>
       ${options.map((o, i) => {
         const who = revealed ? Object.entries(picks || {}).filter(([, k]) => k === o.k) : [];
         return html`
@@ -350,11 +351,25 @@ function Question({ state, players, now, answered }) {
         ? html`<div class="q-ready"><span class="q-ready-num">${Math.ceil((state.startsAt - now) / 1000)}</span><span>Phones ready</span></div>`
         : html`
             <div class="q-body">
-              ${q.type === 'mc' && html`<${OptionTiles} options=${q.options} />`}
+              ${q.type === 'mc' && html`<${OptionTiles} options=${q.options} big=${q.big} />`}
               ${q.type === 'rank' &&
               html`
                 <div class="rank-tv">
-                  <p class="rank-ends">${q.self ? `${who.name} is ranking all of you right now. Guess your own spot, from 1 (“${q.top}”) to ${q.items.length} (“${q.bottom}”).` : `Order them from “${q.top}” to “${q.bottom}”`}</p>
+                  ${q.self
+                    ? html`
+                        <div class="rank-roles">
+                          <section class="rank-role is-star">
+                            <h2>${who.name}</h2>
+                            <p>Rank everyone on your phone, starting with your ${q.top.toLowerCase()}.</p>
+                          </section>
+                          <section class="rank-role">
+                            <h2>Everyone else</h2>
+                            <p>What number will ${who.name} give you? Tap that number on your phone.</p>
+                            <p class="rank-scale">1 is “${q.top}”. ${q.items.length} is “${q.bottom}”.</p>
+                          </section>
+                        </div>
+                      `
+                    : html`<p class="rank-ends">Order them from “${q.top}” to “${q.bottom}”</p>`}
                   <div class="rank-tv-items">${q.items.map((it) => html`<span key=${it.k} class="rank-tv-item">${it.av && html`<${Avatar} id=${it.av} />`}${it.text}</span>`)}</div>
                 </div>
               `}
@@ -369,7 +384,7 @@ function Question({ state, players, now, answered }) {
               html`
                 <div class=${q.image ? 'q-pic' : ''}>
                   ${q.image && html`<${Pic} src=${q.image} />`}
-                  <p class="q-hint">Type your answer. ${who.name} picks a favourite without knowing who wrote what.</p>
+                  <p class="q-hint">${q.draw ? `Draw on your phone. ${who.name} picks a favourite without knowing who drew what.` : `Type your answer. ${who.name} picks a favourite without knowing who wrote what.`}</p>
                 </div>
               `}
             </div>
@@ -385,7 +400,8 @@ function Question({ state, players, now, answered }) {
 // Everyone's written answers, all the same size. While the star chooses they are anonymous; once she
 // has chosen, each card shows who wrote it and hers is marked.
 function Cards({ list, shown, q, byId, pick, known }) {
-  const cols = list.length <= 4 ? 2 : list.length <= 9 ? 3 : 4;
+  // Drawings are square, so they get as few rows as possible: one row up to four, then two rows.
+  const cols = q.draw ? (list.length <= 4 ? Math.max(2, list.length) : list.length <= 8 ? 4 : list.length <= 12 ? 6 : 7) : list.length <= 4 ? 2 : list.length <= 9 ? 3 : 4;
   // Shrink the type on every card together until the longest answer fits, so nothing is cut off
   // and the cards stay the same size.
   const grid = useRef(null);
@@ -410,11 +426,11 @@ function Cards({ list, shown, q, byId, pick, known }) {
   return html`
     <div class=${'judging-body' + (q.image ? ' has-pic' : '')}>
       ${q.image && html`<${Pic} class="judging-pic" src=${q.image} />`}
-      <div ref=${grid} class=${'cards cards-' + cols + (list.length > 4 ? ' is-many' : '') + (list.length > 6 ? ' cards-dense' : '') + (known ? ' is-known' : '')}>
+      <div ref=${grid} style=${q.draw ? `grid-template-columns:repeat(${cols},1fr)` : ''} class=${'cards cards-' + cols + (list.length > 4 ? ' is-many' : '') + (list.length > 6 ? ' cards-dense' : '') + (known ? ' is-known' : '') + (q.draw ? ' is-drawings' : '')}>
         ${list.map(
           (a, i) => html`
             <div key=${a.k} class=${'card ' + (i < shown ? 'is-in' : 'is-waiting') + (known && a.k === pick ? ' is-pick' : '')}>
-              <span class="card-text">${a.text}</span>
+              ${q.draw ? html`<span class="card-drawing"><${Pic} src=${a.text} alt="A drawing" /></span>` : html`<span class="card-text">${a.text}</span>`}
               <span class="card-by">${known && html`<${Who} player=${byId[a.pid]} />`}</span>
               ${known && a.k === pick && html`<span class="card-stamp">${who.name}'s pick</span>`}
             </div>
@@ -441,7 +457,7 @@ function Judging({ state, now, byId }) {
     <main class="judging">
       <${QHead} state=${state} />
       <${Cards} list=${list} shown=${shown} q=${state.q} byId=${byId} />
-      <p class="judging-note">${shown < list.length ? `Here is what you wrote. ${shown} of ${list.length}` : `${who.name} is choosing a favourite.`}</p>
+      <p class="judging-note">${shown < list.length ? `Here is what you ${state.q.draw ? 'drew' : 'wrote'}. ${shown} of ${list.length}` : `${who.name} is choosing a favourite.`}</p>
     </main>
   `;
 }
@@ -493,7 +509,7 @@ function Reveal({ state, players, byId, now }) {
         ${list.length
           ? html`<${Cards} list=${list} shown=${list.length} q=${q} byId=${byId} pick=${rv.pick} known />`
           : html`<div class="judging-wait"><p class="judging-big">Nobody answered this one</p></div>`}
-        <p class="judging-note">${rv.winner ? html`${who.name}'s favourite was written by ${byId[rv.winner]?.name || 'someone'}.` : list.length ? `${who.name} did not pick one this time.` : ''}</p>
+        <p class="judging-note">${rv.winner ? html`${who.name}'s favourite was ${q.draw ? 'drawn' : 'written'} by ${byId[rv.winner]?.name || 'someone'}.` : list.length ? `${who.name} did not pick one this time.` : ''}</p>
       </main>
     `;
   }
@@ -504,7 +520,7 @@ function Reveal({ state, players, byId, now }) {
       <${QHead} state=${state} />
       <div class=${'reveal-cols' + (wide ? ' is-wide' : '')}>
         <section class="reveal-answer">
-          ${q.type === 'mc' && html`<${OptionTiles} options=${q.options} correct=${rv.correct} picks=${rv.picks} byId=${byId} />`}
+          ${q.type === 'mc' && html`<${OptionTiles} options=${q.options} correct=${rv.correct} picks=${rv.picks} byId=${byId} big=${q.big} />`}
           ${q.type === 'rank' &&
           html`
             <p class="reveal-label">
@@ -541,6 +557,7 @@ function Reveal({ state, players, byId, now }) {
           </aside>
         `}
       </div>
+      ${q.after && html`<p class="reveal-after">${q.after}</p>`}
     </main>
   `;
 }

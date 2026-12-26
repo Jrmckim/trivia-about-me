@@ -1,8 +1,9 @@
 // A player's phone: join once, then answer whatever the TV is showing.
 
 import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
-import { useGame, useNow, Edge, RankPicker, Notice, Avatar, Pic, SHAPES, LETTERS, rememberPhoto } from './ui.js';
-import { rankPlayers, readLS, writeLS, uid, ordinal, selfieFrom } from './util.js';
+import { useGame, useNow, Edge, RankPicker, Notice, Avatar, Pic, SHAPES, LETTERS, rememberPhoto, rememberMedia } from './ui.js';
+import { rankPlayers, readLS, writeLS, uid, ordinal, selfieFrom, randomCode } from './util.js';
+import { DrawPad } from './draw.js';
 import { fmtFor, finalShown } from './questions.js';
 import { AVATARS } from './avatars.js';
 import { who } from './subject.js';
@@ -75,6 +76,14 @@ export function Player({ store, code, seat }) {
     setSent(next);
   };
 
+  // A drawing is stored on its own, like a photo, and the answer is only its short id.
+  const sendDrawing = async (data) => {
+    const id = 'm_draw_' + randomCode(16);
+    if (!(await store.putDrawing(code, me.id, id, data))) throw new Error('refused');
+    rememberMedia(id, data);
+    await submit(id);
+  };
+
   const rows = rankPlayers(players, state.scores);
   const row = rows.find((r) => r.id === me.id);
   const result = state.results?.[me.id];
@@ -89,7 +98,7 @@ export function Player({ store, code, seat }) {
     } else if (hush && !mine && now <= state.endsAt) {
       // The surprise round. The warning goes up the moment the fake question appears on the TV,
       // before anyone has had time to read it and start typing.
-      body = html`<${Answer} key=${key} q=${state.q} me=${me} left=${Math.ceil((state.endsAt - Math.max(now, state.startsAt)) / 1000)} onSubmit=${submit} />`;
+      body = html`<${Answer} key=${key} q=${state.q} me=${me} left=${Math.ceil((state.endsAt - Math.max(now, state.startsAt)) / 1000)} onSubmit=${submit} onDrawing=${sendDrawing} />`;
     } else if (now < state.startsAt) {
       const left = Math.ceil((state.startsAt - now) / 1000);
       body = left > 5 ? html`<${Wait} title="Look at the TV">Question ${state.qi + 1} of ${state.total}<//>` : html`<${Wait} title="Get ready" big=${left}>Question ${state.qi + 1} of ${state.total}<//>`;
@@ -100,12 +109,12 @@ export function Player({ store, code, seat }) {
     } else if (now > state.endsAt) {
       body = html`<${Wait} title="Time's up">Look at the TV.<//>`;
     } else {
-      body = html`<${Answer} key=${key} q=${state.q} me=${me} left=${Math.ceil((state.endsAt - now) / 1000)} onSubmit=${submit} />`;
+      body = html`<${Answer} key=${key} q=${state.q} me=${me} left=${Math.ceil((state.endsAt - now) / 1000)} onSubmit=${submit} onDrawing=${sendDrawing} />`;
     }
   } else if (state.phase === 'judging') {
     body = state.q.self
       ? html`<${Wait} title=${`${who.name} is still deciding`}>${mine?.value ? describe(state.q, mine.value) + '.' : 'Look at the TV.'}<//>`
-      : html`<${Wait} title=${`${who.name} is choosing`}>${mine?.value ? `You wrote: “${mine.value}”` : 'Look at the TV.'}<//>`;
+      : html`<${Wait} title=${`${who.name} is choosing`}>${state.q.draw ? 'The drawings are going up on the TV.' : mine?.value ? `You wrote: “${mine.value}”` : 'Look at the TV.'}<//>`;
   } else if (state.phase === 'reveal' && state.reveal?.secret) {
     body = html`<${Wait} title="Look at the TV">No points this round. That one was for ${who.name}.<//>`;
   } else if (state.phase === 'reveal') {
@@ -146,7 +155,8 @@ function describe(q, value) {
     const i = q.options.findIndex((o) => o.k === value);
     return `You chose ${LETTERS[i]}${q.options[i]?.text ? ': ' + q.options[i].text : ''}`;
   }
-  if (q.type === 'rank' && q.self) return `You guessed ${ordinal(value)} of ${q.items.length}`;
+  if (q.draw) return 'Your drawing is in.';
+  if (q.type === 'rank' && q.self) return `You guessed that ${who.name} puts you ${ordinal(value)} of ${q.items.length}`;
   if (q.type === 'rank') return 'Your order: ' + value.map((k) => q.items.find((it) => it.k === k)?.text).join(', ');
   if (q.type === 'number') return `Your guess: ${fmtFor(q)(value)}${q.unit ? ' ' + q.unit : ''}`;
   return `You wrote: “${value}”`;
@@ -241,7 +251,7 @@ function Join({ game, players, onJoin }) {
   `;
 }
 
-function Answer({ q, me, left, onSubmit }) {
+function Answer({ q, me, left, onSubmit, onDrawing }) {
   const [value, setValue] = useState(q.type === 'rank' && !q.self ? [] : '');
   // In the surprise round nobody gets to the typing box without tapping through the warning.
   const [warned, setWarned] = useState(false);
@@ -262,6 +272,26 @@ function Answer({ q, me, left, onSubmit }) {
       setBusy(false);
     }
   };
+  // A drawing round: the pad holds the picture until it is sent.
+  const pad = useRef(null);
+  const [marks, setMarks] = useState(0);
+  const sendPad = async () => {
+    if (busy || !marks) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onDrawing(pad.current.data());
+    } catch {
+      setError("That didn't send. Try again.");
+      setBusy(false);
+    }
+  };
+  // Nobody loses a drawing to the clock: whatever is on the page goes in just before time runs out.
+  useEffect(() => {
+    if (q.draw && left <= 3 && marks) sendPad();
+  }, [left]);
+  const selfRank = q.type === 'rank' && q.self;
+
   const num = Number(String(value).replace(/,/g, ''));
   const numOk = q.type === 'number' && String(value).trim() !== '' && Number.isFinite(num);
 
@@ -281,11 +311,13 @@ function Answer({ q, me, left, onSubmit }) {
     <section class=${'answer' + (q.secret ? ' is-hush' : '')}>
       <p class="answer-left">${left}s</p>
       ${q.secret && html`<p class="hush-pin">The question on the TV is fake. Do not say anything.</p>`}
-      <h1 class="answer-prompt">${q.secret ? q.secretPrompt : q.prompt}</h1>
+      ${selfRank && ranked && html`<p class="spot-scene">${q.prompt}</p>`}
+      <h1 class="answer-prompt">${q.secret ? q.secretPrompt : selfRank && ranked ? `What number will ${who.name} give you?` : q.prompt}</h1>
+      ${q.note && html`<p class="answer-note">${q.note}</p>`}
       ${q.image && html`<${Pic} class="answer-pic" src=${q.image} />`}
       ${q.type === 'mc' &&
       html`
-        <div class=${'picks' + (q.options.some((o) => o.image) ? ' picks-photos' : '') + (q.options.length === 2 ? ' picks-two' : '')}>
+        <div class=${'picks' + (q.big ? ' picks-big' : '') + (q.options.some((o) => o.image) ? ' picks-photos' : '') + (q.options.length === 2 ? ' picks-two' : '')}>
           ${q.options.map(
             (o, i) => html`
               <button key=${o.k} class=${`pick opt-${i}`} disabled=${busy} onClick=${() => send(o.k)}>
@@ -301,13 +333,14 @@ function Answer({ q, me, left, onSubmit }) {
       q.self &&
       (ranked
         ? html`
-            <p class="spot-how">${who.name} is ranking all ${q.items.length} of you right now. Where will you land? 1 is “${q.top}”, ${q.items.length} is “${q.bottom}”.</p>
+            <p class="spot-how">${who.name} is putting all ${q.items.length} of you in order right now. You only guess your own number.</p>
+            <p class="spot-scale"><span>1 is “${q.top}”</span><span>${q.items.length} is “${q.bottom}”</span></p>
             <div class="spots">
               ${q.items.map(
                 (_, i) => html`<button type="button" key=${i} class=${'spot' + (value === i + 1 ? ' is-on' : '')} aria-pressed=${value === i + 1} onClick=${() => setValue(i + 1)}>${i + 1}</button>`
               )}
             </div>
-            <button class="btn" disabled=${busy || !value} onClick=${() => send(value)}>${value ? `Lock in ${ordinal(value)}` : 'Pick your spot'}</button>
+            <button class="btn" disabled=${busy || !value} onClick=${() => send(value)}>${value ? `Lock in: ${who.name} puts me ${ordinal(value)}` : 'Tap a number'}</button>
           `
         : html`<p class="spot-how">You joined after this round started, so sit this one out and watch the TV.</p>`)}
       ${q.type === 'rank' &&
@@ -326,7 +359,13 @@ function Answer({ q, me, left, onSubmit }) {
           <button class="btn" disabled=${busy || !numOk}>Lock in my guess</button>
         </form>
       `}
+      ${q.draw &&
+      html`
+        <${DrawPad} pad=${pad} onMarks=${setMarks} disabled=${busy} />
+        <button class="btn" disabled=${busy || !marks} onClick=${sendPad}>${busy ? 'Sending' : marks ? 'Send my drawing' : 'Draw with your finger'}</button>
+      `}
       ${q.type === 'short' &&
+      !q.draw &&
       html`
         <form class="stack" onSubmit=${(e) => (e.preventDefault(), value.trim() && send(value.trim()))}>
           <label class="field">

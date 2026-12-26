@@ -4,7 +4,7 @@
 
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { useGame, Edge, QR, RankPicker, Notice, Who, Pic, rememberMedia, LETTERS, useNow } from './ui.js';
-import { needsPrep, prepValid, wantsPhoto, skipped, truthText, truthOf, normOpt, playable, extraQuestions, withExtras, MAX_EXTRA, cardsShown, liveOrder, stateKeyOf } from './questions.js';
+import { needsPrep, prepValid, wantsPhoto, skipped, truthText, truthOf, normOpt, playable, extraQuestions, withExtras, MAX_EXTRA, cardsShown, liveOrder, stateKeyOf, fakesFor } from './questions.js';
 
 const prepSteps = (base) => base.filter(needsPrep);
 const stepValid = (q, prep) => prepValid(q, prep[q.id]);
@@ -110,7 +110,7 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
         <h1 class="wordmark">${who.name} Trivia</h1>
         <p>This is a game show, and the subject is you.</p>
         <p>Your friends and family will compete to prove who knows you best. Before they can, the game needs the right answers, and only you have them.</p>
-        <p>There are ${qs.length} quick questions, and two of them ask for a photo. Skip any that do not suit you. Nobody sees what you say until the game.</p>
+        <p>There are ${qs.length} quick questions, and ${['none', 'one', 'two', 'three', 'four', 'five'][qs.filter(wantsPhoto).length] || 'some'} of them ask for a photo. Skip any that do not suit you. Nobody sees what you say until the game.</p>
         <button class="btn" onClick=${() => setStep(firstOpen(qs, prep))}>Start my answers</button>
         <p class="star-hint">You can stop and come back. This phone remembers your game, and the front page will offer to carry on with it.</p>
       </section>
@@ -226,7 +226,7 @@ const firstOpen = (qs, prep) => {
 };
 
 function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onSkip }) {
-  const blank = q.type !== 'mc' ? {} : q.prep === 'write' ? { truth: '', decoys: ['', '', ''] } : q.prep === 'lie' ? { truths: ['', ''], lie: '' } : {};
+  const blank = q.type !== 'mc' ? {} : q.prep === 'write' ? { truth: '', decoys: ['', '', ''] } : q.prep === 'one' ? { truth: '' } : q.prep === 'lie' ? { truths: ['', ''], lie: '' } : {};
   const [p, setP] = useState(initial && !skipped(initial) ? initial : blank);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -270,6 +270,7 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
       <progress class="star-bar" max=${total} value=${index + 1}></progress>
       <h1>${q.prepPrompt || q.prompt}</h1>
       ${q.prepHint && html`<p class="star-hint">${q.prepHint}</p>`}
+      ${q.note && html`<p class="star-hint">${q.note}</p>`}
 
       ${wantsPhoto(q) &&
       html`
@@ -306,6 +307,16 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
           `
         )}
         ${dupes && html`<p class="error">Two of these are the same. Make all four different.</p>`}
+      `}
+
+      ${q.type === 'mc' &&
+      q.prep === 'one' &&
+      html`
+        <label class="field">
+          <span>Your real answer</span>
+          <input class=${q.style === 'emoji' ? 'is-emoji' : ''} value=${p.truth || ''} onInput=${(e) => setP({ truth: e.target.value })} maxlength=${q.style === 'emoji' ? 16 : 60} />
+        </label>
+        <p class="star-hint">${(p.truth || '').trim() ? `The game adds three fakes. Everyone will choose between yours and: ${fakesFor(q, p.truth).join(q.style === 'emoji' ? '  ' : ', ')}.` : 'You only give the real answer. The game adds three fakes.'}</p>
       `}
 
       ${q.type === 'mc' &&
@@ -527,7 +538,12 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
       <section class="star-card">
         <p class="star-progress">Question ${state.qi + 1} of ${state.total}</p>
         <h1>${state.q.starPrompt || state.q.prompt}</h1>
-        <p class="star-hint">${state.q.starHint || 'They are each guessing where you will put them.'}</p>
+        <ol class="star-steps">
+          <li>Tap your ${state.q.top.toLowerCase()}.</li>
+          <li>Keep tapping, in order, until everyone has a number.</li>
+          <li>Tap “This is my order”.</li>
+        </ol>
+        <p class="star-hint">Each of them is guessing the number you give them. Be ready to defend it.</p>
         <${RankPicker} items=${state.q.items} value=${order} onChange=${setChoice} top=${state.q.top} bottom=${state.q.bottom} />
         ${error && html`<p class="error">${error}</p>`}
         <button class="btn" disabled=${!liveOrder(state.q, { order })} onClick=${pick}>This is my order</button>
@@ -556,10 +572,10 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
         <p class="star-progress">You are the judge</p>
         <h1>${state.q.prompt}</h1>
         ${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}
-        <p class="star-hint">${allUp ? "Tap your favourite. You won't see who wrote it until you choose." : 'The answers are going up on the TV one at a time. Read along.'}</p>
-        <div class="choices">
+        <p class="star-hint">${allUp ? `Tap your favourite. You won't see who ${state.q.draw ? 'drew' : 'wrote'} it until you choose.` : `The ${state.q.draw ? 'drawings' : 'answers'} are going up on the TV one at a time. ${state.q.draw ? 'Watch' : 'Read'} along.`}</p>
+        <div class=${'choices' + (state.q.draw ? ' choices-drawings' : '')}>
           ${(state.shortAnswers || []).slice(0, up).map(
-            (a) => html`<button type="button" key=${a.k} class=${'choice' + (choice === a.k ? ' is-on' : '')} aria-pressed=${choice === a.k} onClick=${() => setChoice(a.k)}><span>${a.text}</span></button>`
+            (a) => html`<button type="button" key=${a.k} class=${'choice' + (choice === a.k ? ' is-on' : '')} aria-pressed=${choice === a.k} onClick=${() => setChoice(a.k)}>${state.q.draw ? html`<${Pic} src=${a.text} alt="A drawing" />` : html`<span>${a.text}</span>`}</button>`
           )}
         </div>
         ${error && html`<p class="error">${error}</p>`}
@@ -574,7 +590,7 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
         <p class="star-progress">Question ${state.qi + 1} of ${state.total}</p>
         <h1>${state.q.prompt}</h1>
         ${state.q.type === 'short'
-          ? html`<p>They are writing their answers. You pick your favourite next.</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}`
+          ? html`<p>${state.q.draw ? 'They are all drawing you right now. Strike a pose. You pick your favourite next.' : 'They are writing their answers. You pick your favourite next.'}</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}`
           : photos
               ? html`
                   <p>${mine === undefined ? 'They are choosing between these right now.' : 'They are guessing which one you picked.'}</p>
@@ -614,7 +630,7 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
       <p class="star-progress">Question ${state.qi + 1} of ${state.total}</p>
       <h1>The answer is on the TV</h1>
       ${said && html`<p class="star-said">${saidLabel}: <b>${said}</b></p>`}
-      ${won && html`<p class="star-said">Your favourite: <b>${won.text}</b></p>`}
+      ${won && (state.q.draw ? html`<p>Your favourite:</p><${Pic} class="star-pic star-drawing" src=${won.text} alt="The drawing you picked" />` : html`<p class="star-said">Your favourite: <b>${won.text}</b></p>`)}
       ${self && myOrder.length > 0 && html`<p>Your list. The stickers on the TV show where they each thought they were.</p>${orderList}`}
       <p class="star-hint">Take your time. Tap when the room is ready to move on.</p>
       <${GoButton} label=${last ? 'Show the final scores' : 'Next question'} control=${control} />

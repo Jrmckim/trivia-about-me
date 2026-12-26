@@ -2685,3 +2685,224 @@ html[data-role='host'] body {
   user-select: all;
   overflow-wrap: anywhere;
 }
+
+/* a line under a question, such as where its photos came from */
+.q-note {
+  margin-top: 0.5em;
+  font-size: 1.25em;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.answer-note {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+/* ranking rounds: the TV says who does what, in two cards side by side */
+.rank-roles {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 1.1em;
+  margin-bottom: 1.2em;
+}
+
+.rank-role {
+  padding: 0.7em 1.1em 0.9em;
+  border: 0.08em solid var(--ink);
+  border-radius: 0.2em;
+  background: var(--note-green);
+  box-shadow: 0.2em 0.2em 0 rgb(43 38 34 / 0.2);
+}
+
+.rank-role.is-star {
+  background: var(--note-blue);
+}
+
+.rank-role h2 {
+  margin-bottom: 0.12em;
+  font-family: var(--display);
+  font-size: 2.4em;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.rank-role p {
+  font-size: 1.5em;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.rank-role .rank-scale {
+  margin-top: 0.35em;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.question.is-self.is-crowd .rank-role p {
+  font-size: 1.3em;
+}
+
+.question.is-self.is-crowd .rank-role .rank-scale {
+  font-size: 1.1em;
+}
+
+/* the same round on a player's phone */
+.spot-scene {
+  color: var(--ink-soft);
+}
+
+.spot-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+/* and on the star's phone: what to do, in order */
+.star-steps {
+  display: grid;
+  gap: 0.3em;
+  padding-left: 1.5em;
+  list-style: decimal;
+  font-weight: 700;
+}
+
+/* the drawing pad */
+.pad {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.pad-page {
+  justify-self: center;
+  width: min(100%, 50dvh);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: 3px 3px 0 rgb(43 38 34 / 0.2);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pad-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pad-inks {
+  display: flex;
+  gap: 0.45rem;
+  margin-right: auto;
+}
+
+.pad-ink {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink-c);
+}
+
+.pad-ink.is-on {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+}
+
+.pad-tool {
+  padding: 0.4em 0.75em;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.pad-tool.is-on {
+  background: var(--tape);
+}
+
+.pad-tool:disabled {
+  opacity: 0.4;
+}
+
+/* drawings on the TV, in the same cards as written answers */
+.cards.is-drawings .card {
+  padding: 0.35em 0.35em 0.2em;
+}
+
+.card-drawing {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.card-drawing img,
+.card-drawing .pic-wait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* drawings on the star's phone, to pick from */
+.choices-drawings {
+  grid-template-columns: 1fr 1fr;
+}
+
+.choices-drawings .choice {
+  padding: 0.3em;
+}
+
+.choices-drawings .choice img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  object-fit: contain;
+}
+
+.star-drawing {
+  width: min(100%, 15rem);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+/* answers that are a single emoji: show them large */
+.opts-big .opt-text {
+  font-size: 2.2em;
+  line-height: 1;
+}
+
+.picks-big .pick > span:last-child {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.field input.is-emoji {
+  font-size: 2rem;
+  text-align: center;
+}
+
+/* a line the TV adds once the answer is up, such as a dare */
+.reveal-after {
+  margin-top: 0.3em;
+  font-family: var(--display);
+  font-size: 3.4em;
+  line-height: 1;
+  color: var(--pencil);
+  transform: rotate(-1.5deg);
+  transform-origin: left center;
+}

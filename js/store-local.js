@@ -73,6 +73,12 @@ export function createLocalStore() {
       write(K(code, 'media:' + id), data);
       return true;
     },
+    // A player's drawing, kept like a photo under an id their phone made up.
+    async putDrawing(code, pid, id, data) {
+      if (!read(K(code, 'players'), []).some((p) => p.id === pid) || !String(data).startsWith('data:image/')) return false;
+      write(K(code, 'media:' + id), data);
+      return true;
+    },
     async media(code, id) {
       return read(K(code, 'media:' + id), null);
     },
