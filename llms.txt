@@ -5,8 +5,8 @@
 ## What it is
 
 - A custom trivia game about one person: a parent, grandparent, partner, friend or colleague.
-- Made as a gift in about a minute. The giver enters the person's first name, a photo of them, their own name and a short note, and gets a link to send.
-- The link opens on the person's own page, such as "Mom Trivia", with their photo and the giver's note.
+- Made as a gift in about a minute. The giver enters the person's first name, a photo of them and, if they like, their own name, and gets a link to send.
+- The link opens on the person's own page, such as "Mom Trivia", with their photo and who it is from.
 - The person answers ten questions about themselves in secret, in about 10 minutes. They can skip any question and add their own.
 - Everyone then plays together for about 25 minutes. The questions go up on a TV or laptop, each player answers on their own phone, and the person the game is about runs it from their phone.
 - Fourteen rounds: multiple choice, closest guess, written answers that the person picks a favourite from, a drawing round, and rounds where the person ranks the players.

@@ -23,7 +23,7 @@ function Card({ gift, onClose }) {
       <div class="card-bar">
         <button ref=${first} type="button" class="btn" onClick=${() => window.print()}>Print the card</button>
         <button type="button" class="btn btn-second" onClick=${onClose}>Back</button>
-        <p class="star-hint">One page, on Letter or A4 paper, and fine in black and white. The square is the key to the game, so the card goes only to ${gift.name}.</p>
+        <p class="star-hint">One page. The square is the key to the game, so give it only to ${gift.name}.</p>
       </div>
       <article class="card-sheet">
         <p class=${'card-for' + (gift.name.length > 12 ? ' is-long' : '')}>For ${gift.name}</p>

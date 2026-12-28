@@ -3234,8 +3234,7 @@ html[data-role='host'] body {
   transform: rotate(-6deg);
 }
 
-.land-steps h3,
-.land-faq dt {
+.land-steps h3 {
   margin: 0 0 0.2rem;
   font-size: 1.1rem;
   font-weight: 700;
@@ -3276,12 +3275,28 @@ html[data-role='host'] body {
 
 .land-faq {
   display: grid;
-  gap: 0.2rem;
   margin: 0;
+  border-top: 2px dashed var(--hairline);
 }
 
-.land-faq dd {
-  margin: 0 0 1rem;
+/* Each question is closed until it is tapped, so the page shows questions, not a wall of answers. */
+.land-faq details {
+  border-bottom: 2px dashed var(--hairline);
+}
+
+.land-faq summary {
+  padding: 0.75rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.land-faq summary:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}
+
+.land-faq details p {
+  margin: 0 0 0.9rem;
 }
 
 .land-foot {

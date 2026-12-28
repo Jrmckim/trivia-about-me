@@ -8,9 +8,10 @@ It is a plain website: no build step, no server of its own. Games are stored in 
 
 ## Giving a game as a gift
 
-On the front page, someone types the star's first name, adds a photo of them, their own name and
-a short note. They get a link to send. When the star opens it, the page is theirs: "Mom Trivia",
-their photo, "A gift from Sam" and the note. From there it is the same game.
+On the front page, someone types the star's first name, adds a photo of them and, if they like,
+their own name. They get a link to send. When the star opens it, the page is theirs: "Mom Trivia",
+their photo and "A gift from Sam". From there it is the same game. (The form used to take a short
+note too; gifts made then still show theirs.)
 
 Once the gift is made, "Print a card" opens a one-page card to hand over or tuck into an envelope:
 "You've been given a game show about YOU", who it is for, who it is from, the note, and the gift

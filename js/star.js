@@ -21,6 +21,9 @@ import { uid, photoFrom } from './util.js';
 import { rememberGame, forgetGame } from './home.js';
 import { who } from './subject.js';
 
+// The giver's name, or nothing: a gift made without one is stored as from "Someone".
+const giverOf = (w) => (w.from && w.from !== 'Someone' ? w.from : '');
+
 export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
   const { game, players, loaded } = useGame(store, code);
   const [secret, setSecret] = useState(null);
@@ -57,6 +60,8 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
   if (!loaded || !secret) return html`<${Notice} title="Opening your game">One moment.<//>`;
 
   const qs = prepSteps(secret.base);
+  const giver = giverOf(who);
+  const photoCount = qs.filter(wantsPhoto).length;
   const own = extraQuestions(prep);
 
   // Ask the TV to move the game on. The request names this exact moment, so it can only count once.
@@ -90,7 +95,11 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
   };
   // Photos are stored one by one, apart from the answers, and an answer keeps only the photo's id.
   const upload = async (dataUrl) => {
-    const id = 'm_' + uid().replace(/[^a-z0-9]/gi, '').slice(0, 20);
+    const id =
+      'm_' +
+      uid()
+        .replace(/[^a-z0-9]/gi, '')
+        .slice(0, 20);
     if (!(await store.putMedia(code, starKey, id, dataUrl))) throw new Error('refused');
     rememberMedia(id, dataUrl);
     return id;
@@ -127,15 +136,15 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
           ${who.cover && html`<${Snap} src=${COVER} alt=${`Photo of ${who.name}`} />`}
           <div>
             <h1 class="wordmark">${who.name} Trivia</h1>
-            ${who.from && html`<p class="gift-from">A gift from ${who.from}</p>`}
+            ${who.from && html`<p class="gift-from">${giver ? `A gift from ${giver}` : 'A gift for you'}</p>`}
           </div>
         </div>
-        ${secret.note && html`<blockquote class="gift-note"><p>${secret.note}</p><footer>${who.from}</footer></blockquote>`}
-        <p>${who.from ? `${who.from} made you a game show, and the subject is you.` : 'This is a game show, and the subject is you.'}</p>
-        <p>Your friends and family will compete to prove who knows you best. Before they can, the game needs the right answers, and only you have them.</p>
-        <p>There are ${qs.length} quick questions, and ${['none', 'one', 'two', 'three', 'four', 'five'][qs.filter(wantsPhoto).length] || 'some'} of them ask for a photo. Skip any that do not suit you. Nobody sees what you say until the game.</p>
+        ${secret.note && html`<blockquote class="gift-note"><p>${secret.note}</p><footer>${giver}</footer></blockquote>`}
+        <p>${who.from ? `${giver || 'Someone'} made you a game show, and the subject is you.` : 'This is a game show, and the subject is you.'}</p>
+        <p>Everyone will compete to prove who knows you best. First, the game needs your answers.</p>
+        <p>${qs.length} quick questions${photoCount ? `, ${['', 'one', 'two', 'three', 'four', 'five'][photoCount] || 'some'} with a photo` : ''}. Skip any you like. Nobody sees your answers until the game.</p>
         <button class="btn" onClick=${() => setStep(firstOpen(qs, prep))}>Start my answers</button>
-        <p class="star-hint">You can stop and come back. This phone remembers your game, and the front page will offer to carry on with it.</p>
+        <p class="star-hint">You can stop and come back. This phone remembers.</p>
         ${keeps}
       </section>
     `;
@@ -162,8 +171,9 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
         <p class="star-progress">One more thing</p>
         <h1>${own.length ? 'Do you want to add another question?' : 'Do you want to ask everyone a question of your own?'}</h1>
         <p class="star-hint">Something only you know the answer to. They pick from four answers, or guess a number.</p>
-        ${own.length > 0 &&
-        html`
+        ${
+          own.length > 0 &&
+          html`
           <ol class="review">
             ${own.map(
               (q) => html`
@@ -173,13 +183,16 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
                     <span class="review-a">${truthText(q, prep)}</span>
                   </button>
                 </li>
-              `
+              `,
             )}
           </ol>
-        `}
-        ${own.length < MAX_EXTRA
-          ? html`<button type="button" class="btn" onClick=${() => setAdding('new')}>${own.length ? 'Yes, add another' : 'Yes, add a question'}</button>`
-          : html`<p class="star-hint">That is the most you can add.</p>`}
+        `
+        }
+        ${
+          own.length < MAX_EXTRA
+            ? html`<button type="button" class="btn" onClick=${() => setAdding('new')}>${own.length ? 'Yes, add another' : 'Yes, add a question'}</button>`
+            : html`<p class="star-hint">That is the most you can add.</p>`
+        }
         <button type="button" class="btn btn-second" onClick=${() => setStep(qs.length + 1)}>${own.length ? "No, that's all" : "No, I don't want to add one"}</button>
         <button type="button" class="btn-quiet" onClick=${() => setStep(qs.length - 1)}>Back</button>
       </section>
@@ -198,19 +211,22 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
                 <button type="button" onClick=${() => setStep(i)}>
                   <span class="review-q">${q.prepPrompt || q.prompt}</span>
                   ${pickedPhoto(q, prep) && html`<${Pic} class="review-img" src=${pickedPhoto(q, prep)} alt="The photo you picked" />`}
-                  ${skipped(prep[q.id])
-                    ? html`<span class="review-a is-skipped">Skipped. This one is left out of your game.</span>`
-                    : (!pickedPhoto(q, prep) || truthText(q, prep)) &&
-                      html`<span class=${'review-a' + (stepValid(q, prep) ? '' : ' is-missing')}>${truthText(q, prep) ? (q.prep === 'lie' ? 'Your lie: ' : '') + truthText(q, prep) : 'Not answered yet'}</span>`}
+                  ${
+                    skipped(prep[q.id])
+                      ? html`<span class="review-a is-skipped">Skipped. This one is left out of your game.</span>`
+                      : (!pickedPhoto(q, prep) || truthText(q, prep)) &&
+                        html`<span class=${'review-a' + (stepValid(q, prep) ? '' : ' is-missing')}>${truthText(q, prep) ? (q.prep === 'lie' ? 'Your lie: ' : '') + truthText(q, prep) : 'Not answered yet'}</span>`
+                  }
                 </button>
               </li>
-            `
+            `,
           )}
         </ol>
         <h2 class="review-head">Questions of your own</h2>
         ${own.length === 0 && html`<p class="star-hint">You chose not to add one. You can still change your mind.</p>`}
-        ${own.length > 0 &&
-        html`
+        ${
+          own.length > 0 &&
+          html`
           <ol class="review">
             ${own.map(
               (q) => html`
@@ -220,13 +236,16 @@ export function Star({ store, code, starKey, joinUrl, tvUrl, homeUrl }) {
                     <span class="review-a">${truthText(q, prep)}</span>
                   </button>
                 </li>
-              `
+              `,
             )}
           </ol>
-        `}
-        ${own.length < MAX_EXTRA
-          ? html`<button type="button" class="btn-add" onClick=${() => setAdding('new')}>${own.length ? 'Add another question' : 'Add a question of your own'}</button>`
-          : html`<p class="star-hint">That is the most you can add.</p>`}
+        `
+        }
+        ${
+          own.length < MAX_EXTRA
+            ? html`<button type="button" class="btn-add" onClick=${() => setAdding('new')}>${own.length ? 'Add another question' : 'Add a question of your own'}</button>`
+            : html`<p class="star-hint">That is the most you can add.</p>`
+        }
         ${saveError && html`<p class="error">${saveError}</p>`}
         <button class="btn" disabled=${missing.length > 0} onClick=${async () => (await save({ ...prep, _done: true })) && setEditing(false)}>
           ${missing.length ? `${missing.length} left to answer or skip` : 'Seal my answers'}
@@ -296,8 +315,9 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
       ${q.prepHint && html`<p class="star-hint">${q.prepHint}</p>`}
       ${q.note && html`<p class="star-hint">${q.note}</p>`}
 
-      ${wantsPhoto(q) &&
-      html`
+      ${
+        wantsPhoto(q) &&
+        html`
         <div class="shot">
           ${p.photo ? html`<${Pic} class="shot-img" src=${p.photo} alt="The photo you chose" />` : html`<span class="shot-blank" aria-hidden="true"></span>`}
           <label class=${'btn btn-second shot-btn' + (adding ? ' is-busy' : '')}>
@@ -306,18 +326,22 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
           </label>
           ${photoError && html`<p class="error">${photoError}</p>`}
         </div>
-        ${q.named &&
-        html`
+        ${
+          q.named &&
+          html`
           <label class="field">
             <span>${q.nameLabel || 'Their name'}</span>
             <input value=${p.name || ''} onInput=${(e) => setP((old) => ({ ...old, name: e.target.value }))} maxlength="24" autocapitalize="words" />
           </label>
-        `}
-      `}
+        `
+        }
+      `
+      }
 
-      ${q.type === 'mc' &&
-      q.prep === 'write' &&
-      html`
+      ${
+        q.type === 'mc' &&
+        q.prep === 'write' &&
+        html`
         <label class="field">
           <span>Your real answer</span>
           <input value=${p.truth} onInput=${(e) => setP((old) => ({ ...old, truth: e.target.value }))} maxlength="60" />
@@ -328,42 +352,48 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
               <span>Fake answer ${i + 1}</span>
               <input value=${d} onInput=${(e) => setDecoy(i, e.target.value)} maxlength="60" />
             </label>
-          `
+          `,
         )}
         ${dupes && html`<p class="error">Two of these are the same. Make all four different.</p>`}
-      `}
+      `
+      }
 
-      ${q.type === 'mc' &&
-      q.prep === 'one' &&
-      html`
+      ${
+        q.type === 'mc' &&
+        q.prep === 'one' &&
+        html`
         <label class="field">
           <span>Your real answer</span>
           <input class=${q.style === 'emoji' ? 'is-emoji' : ''} value=${p.truth || ''} onInput=${(e) => setP({ truth: e.target.value })} maxlength=${q.style === 'emoji' ? 16 : 60} />
         </label>
         <p class="star-hint">${(p.truth || '').trim() ? `The game adds three fakes. Everyone will choose between yours and: ${fakesFor(q, p.truth).join(q.style === 'emoji' ? '  ' : ', ')}.` : 'You only give the real answer. The game adds three fakes.'}</p>
-      `}
+      `
+      }
 
-      ${q.type === 'mc' &&
-      q.prep === 'lie' &&
-      html`
+      ${
+        q.type === 'mc' &&
+        q.prep === 'lie' &&
+        html`
         ${p.truths.map(
           (t, i) => html`
             <label class="field" key=${i}>
               <span>True thing ${i + 1}</span>
               <textarea rows="2" maxlength="80" value=${t} onInput=${(e) => setP((old) => ({ ...old, truths: old.truths.map((x, j) => (j === i ? e.target.value : x)) }))}></textarea>
             </label>
-          `
+          `,
         )}
         <label class="field field-lie">
           <span>Your lie</span>
           <textarea rows="2" maxlength="80" value=${p.lie} onInput=${(e) => setP((old) => ({ ...old, lie: e.target.value }))}></textarea>
         </label>
         ${dupes && html`<p class="error">Two of these are the same. Make all three different.</p>`}
-      `}
+      `
+      }
 
-      ${q.type === 'mc' &&
-      q.prep === 'pick' &&
-      html`
+      ${
+        q.type === 'mc' &&
+        q.prep === 'pick' &&
+        html`
         <div class=${'choices' + (q.options.some((o) => normOpt(o).image) ? ' choices-photos' + (q.options.length > 2 ? ' is-big' : '') : '')}>
           ${q.options.map(normOpt).map(
             (o, i) => html`
@@ -371,16 +401,20 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
                 ${o.image ? html`<img src=${o.image} alt=${'Photo ' + LETTERS[i]} />` : null}
                 ${o.text ? html`<span>${o.text}</span>` : null}
               </button>
-            `
+            `,
           )}
         </div>
-      `}
+      `
+      }
 
-      ${q.type === 'rank' &&
-      html`<${RankPicker} items=${q.items.map((text, k) => ({ k, text }))} value=${p.order || []} onChange=${(order) => setP({ order })} top=${q.top || 'Most'} bottom=${q.bottom || 'Least'} />`}
+      ${
+        q.type === 'rank' &&
+        html`<${RankPicker} items=${q.items.map((text, k) => ({ k, text }))} value=${p.order || []} onChange=${(order) => setP({ order })} top=${q.top || 'Most'} bottom=${q.bottom || 'Least'} />`
+      }
 
-      ${q.type === 'number' &&
-      html`
+      ${
+        q.type === 'number' &&
+        html`
         <label class="field">
           <span>${q.answerLabel || 'Your answer'}${q.unit ? ` (${q.unit})` : ''}</span>
           <input
@@ -396,7 +430,8 @@ function PrepStep({ q, index, total, initial, error, upload, onBack, onNext, onS
           />
         </label>
         ${badYear && html`<p class="error">Type the year as four digits, like 1987.</p>`}
-      `}
+      `
+      }
 
       ${error && html`<p class="error">${error}</p>`}
       <div class="star-nav">
@@ -433,8 +468,8 @@ function OwnQuestion({ q, answer, error, onCancel, onSave, onRemove }) {
     run(() =>
       onSave(
         { id: q?.id || 'star-' + uid(), type, prompt: prompt.trim(), ...(looksLikeYear ? { format: 'year' } : {}) },
-        type === 'mc' ? { truth: truth.trim(), decoys: decoys.map((d) => d.trim()) } : p
-      )
+        type === 'mc' ? { truth: truth.trim(), decoys: decoys.map((d) => d.trim()) } : p,
+      ),
     );
 
   return html`
@@ -453,8 +488,9 @@ function OwnQuestion({ q, answer, error, onCancel, onSave, onRemove }) {
         </div>
       </fieldset>
 
-      ${type === 'mc' &&
-      html`
+      ${
+        type === 'mc' &&
+        html`
         <label class="field">
           <span>The real answer</span>
           <input value=${truth} onInput=${(e) => setTruth(e.target.value)} maxlength="60" />
@@ -465,17 +501,20 @@ function OwnQuestion({ q, answer, error, onCancel, onSave, onRemove }) {
               <span>Fake answer ${i + 1}</span>
               <input value=${d} onInput=${(e) => setDecoys((old) => old.map((x, j) => (j === i ? e.target.value : x)))} maxlength="60" />
             </label>
-          `
+          `,
         )}
         ${dupes && html`<p class="error">Two of these are the same. Make all four different.</p>`}
-      `}
-      ${type === 'number' &&
-      html`
+      `
+      }
+      ${
+        type === 'number' &&
+        html`
         <label class="field">
           <span>The real answer</span>
           <input inputmode="decimal" value=${numText} onInput=${(e) => setNumText(e.target.value)} />
         </label>
-      `}
+      `
+      }
 
       ${error && html`<p class="error">${error}</p>`}
       <div class="star-nav">
@@ -497,10 +536,10 @@ const GoButton = ({ label, control, disabled }) => html`
 function Keeps({ onErase, error }) {
   return html`
     <details class="keeps">
-      <summary>What this game keeps, and how to delete it</summary>
-      <p>Your first name, your answers and the photos you add${who.from ? `, plus the photo and note from ${who.from}` : ''}. When people join, their first names and selfies too.</p>
-      <p>Only people with a link to this game can see it. Nobody sees your answers before the game. There is no account, and nothing is used for adverts.</p>
-      <p>It is all deleted 45 days after the game was last used. To delete it now:</p>
+      <summary>What is kept, and how to delete it</summary>
+      <p>Your first name, answers and photos${who.from ? `, and what ${giverOf(who) || 'the giver'} added` : ''}. Players' first names and selfies.</p>
+      <p>Only people with the link can see it. No account, no adverts.</p>
+      <p>Deleted 45 days after the game was last used. Or now:</p>
       ${error && html`<p class="error">${error}</p>`}
       <button type="button" class="btn btn-second btn-danger" onClick=${onErase}>Delete this game</button>
     </details>
@@ -532,11 +571,14 @@ function Done({ joinUrl, tvUrl, tvCode, homeUrl, players, control, onEdit, keeps
       <h2 class="star-sub">${players.length ? `${players.length} in the game` : 'Nobody has joined yet'}</h2>
       ${players.length > 0 && html`<div class="star-joined">${players.map((p) => html`<${Who} key=${p.id} player=${p} />`)}</div>`}
       <${GoButton} label=${players.length ? 'Start the game' : 'Waiting for players'} control=${control} disabled=${!players.length} />
-      <p class="star-hint">You run the game from this phone, so keep this page open. Start when everyone is in and the game is on the TV. Along the way you will pick your favourite answers and rank the players, right here.</p>
+      <p class="star-hint">Keep this page open: you run the game from this phone. Start when everyone is in and the TV is on.</p>
 
       <div class="tv-how">
         <h2 class="star-sub">Put the game on the TV</h2>
-        <p>On a laptop plugged into the TV, open <b>${homeUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/\/$/, '')}</b>, choose “Type the TV code”, and type this:</p>
+        <p>On a laptop plugged into the TV, open <b>${homeUrl
+          .replace(/^https?:\/\//, '')
+          .replace(/\?.*$/, '')
+          .replace(/\/$/, '')}</b>, choose “Type the TV code”, and type this:</p>
         <p class="tv-code">${tvCode}</p>
         <button class="btn btn-second" onClick=${() => share('tv', { title: `${who.name} Trivia on the TV`, text: 'Open this on the laptop plugged into the TV.', url: tvUrl })}>
           ${copied === 'tv' ? 'Link copied' : 'Or send the TV link to that laptop'}
@@ -571,7 +613,8 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
   const myOrder = self ? state.reveal?.order || (Array.isArray(choice) ? choice : []) : [];
   const orderList = html`<ol class="star-order">${myOrder.map((id, i) => html`<li key=${id}><span>${i + 1}</span><${Who} player=${byId[id]} /></li>`)}</ol>`;
   const ranking = () => {
-    if (sentFor === key) return html`<section class="star-card"><h1>Locked in</h1><p>Your order goes up on the TV as soon as everyone has guessed their spot. Be ready to defend it.</p>${orderList}</section>`;
+    if (sentFor === key)
+      return html`<section class="star-card"><h1>Locked in</h1><p>Your order goes up on the TV as soon as everyone has guessed their spot. Be ready to defend it.</p>${orderList}</section>`;
     const order = Array.isArray(choice) ? choice : [];
     return html`
       <section class="star-card">
@@ -613,9 +656,12 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
         ${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}
         <p class="star-hint">${allUp ? `Tap your favourite. You won't see who ${state.q.draw ? 'drew' : 'wrote'} it until you choose.` : `The ${state.q.draw ? 'drawings' : 'answers'} are going up on the TV one at a time. ${state.q.draw ? 'Watch' : 'Read'} along.`}</p>
         <div class=${'choices' + (state.q.draw ? ' choices-drawings' : '')}>
-          ${(state.shortAnswers || []).slice(0, up).map(
-            (a) => html`<button type="button" key=${a.k} class=${'choice' + (choice === a.k ? ' is-on' : '')} aria-pressed=${choice === a.k} onClick=${() => setChoice(a.k)}>${state.q.draw ? html`<${Pic} src=${a.text} alt="A drawing" />` : html`<span>${a.text}</span>`}</button>`
-          )}
+          ${(state.shortAnswers || [])
+            .slice(0, up)
+            .map(
+              (a) =>
+                html`<button type="button" key=${a.k} class=${'choice' + (choice === a.k ? ' is-on' : '')} aria-pressed=${choice === a.k} onClick=${() => setChoice(a.k)}>${state.q.draw ? html`<${Pic} src=${a.text} alt="A drawing" />` : html`<span>${a.text}</span>`}</button>`,
+            )}
         </div>
         ${error && html`<p class="error">${error}</p>`}
         <button class="btn" disabled=${choice === null || !allUp} onClick=${pick}>This one is my favourite</button>
@@ -628,9 +674,10 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
       <section class="star-card">
         <p class="star-progress">Question ${state.qi + 1} of ${state.total}</p>
         <h1>${state.q.prompt}</h1>
-        ${state.q.type === 'short'
-          ? html`<p>${state.q.draw ? 'They are all drawing you right now. Strike a pose. You pick your favourite next.' : 'They are writing their answers. You pick your favourite next.'}</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}`
-          : photos
+        ${
+          state.q.type === 'short'
+            ? html`<p>${state.q.draw ? 'They are all drawing you right now. Strike a pose. You pick your favourite next.' : 'They are writing their answers. You pick your favourite next.'}</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}`
+            : photos
               ? html`
                   <p>${mine === undefined ? 'They are choosing between these right now.' : 'They are guessing which one you picked.'}</p>
                   <div class=${'star-photos' + (state.q.options.length > 2 ? ' is-grid' : '')}>
@@ -640,11 +687,12 @@ function Judge({ store, code, starKey, state, questions, prep, game, players, co
                           <img src=${o.image} alt=${'Photo ' + LETTERS[i]} />
                           <figcaption>${LETTERS[i]}${o.k === mine ? ', your pick' : ''}</figcaption>
                         </figure>
-                      `
+                      `,
                     )}
                   </div>
                 `
-              : html`<p>They are answering now.</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}${said && html`<p class="star-said">${saidLabel}: <b>${said}</b></p>`}`}
+              : html`<p>They are answering now.</p>${state.q.image && html`<${Pic} class="star-pic" src=${state.q.image} />`}${said && html`<p class="star-said">${saidLabel}: <b>${said}</b></p>`}`
+        }
       </section>
     `;
   }
